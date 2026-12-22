@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Как работают LLM и AI-агенты. Десять интерактивных уроков для авторов агентов в Microsoft Copilot Studio.">
+  <title>Как работают LLM и AI-агенты · LLM Lab</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    try {
+      if (localStorage.getItem('llmlab.theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+    } catch {}
+  </script>
+  <script defer src="art.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="labs.js"></script>
+  <script defer src="resources.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-head">
+    <div class="wrap header-inner">
+      <a class="brand" href="#course" aria-label="LLM Lab, программа курса"><img src="logo.svg" alt="" width="36" height="36">LLM Lab</a>
+      <nav id="nav" aria-label="Разделы курса"></nav>
+      <div class="tools">
+        <button id="progress" type="button" aria-haspopup="dialog" title="Мой прогресс"></button>
+        <span class="divide"></span>
+        <button id="theme" class="square" type="button" aria-label="Сменить тему"></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap" id="storage-warning" hidden role="status">Хранилище браузера недоступно. Прогресс сохранится только до закрытия или обновления страницы.</div>
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript>Включите JavaScript в браузере для прохождения интерактивного курса.</noscript>
+  </main>
+  <footer class="wrap site-footer">
+    <span>LLM Lab</span>
+    <a href="#test">Итоговый тест</a>
+    <a href="#memo">Памятка</a>
+    <a href="#sources">Источники</a>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" class="sr" aria-live="polite"></div>
+</body>
+</html>
