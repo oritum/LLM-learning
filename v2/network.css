@@ -1,0 +1,110 @@
+/* Context and training experiments use the route's theme; the short practice
+   exercises can also run in a dialog outside the world wrapper. */
+.nn-board{font-variant-numeric:tabular-nums}
+.nn-board mark{background:var(--paper);color:var(--accent);padding:2px 5px;border-radius:7px}
+.nn-wire,.nn-read,.nn-result,.nn-file{background:var(--paper);padding:11px 15px;border-radius:14px}
+.nn-wire{display:flex;align-items:center;justify-content:center;gap:14px;justify-self:center}
+.nn-wire span{font-size:26px;line-height:1;color:var(--accent)}
+.nn-read,.nn-file,.nn-inspector,.nn-calculation,.nn-extra,.nn-workers,.nn-faq{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.nn-track,.nn-sources,.nn-chain,.nn-metrics{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,570px);margin-inline:auto
+}
+.nn-track,.nn-chain{gap:24px}
+.nn-track>span,.nn-chain>span,.nn-sources>span,.nn-metrics>span{
+  position:relative;display:grid;align-content:center;gap:2px;min-width:0;overflow-wrap:anywhere;
+  background:var(--paper);border-radius:14px;padding:9px 4px;font-size:15px
+}
+.nn-track span+span:before,.nn-chain span+span:before{
+  content:"→";position:absolute;inset-inline-end:100%;top:50%;transform:translateY(-50%);
+  text-align:center;width:24px;font-weight:600;color:var(--soft)
+}
+.nn-track small,.nn-sources small{font-size:13px;color:var(--soft)}
+.nn-track .nn-now,.nn-chain .nn-now{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.nn-chain>span{font-size:14px;color:var(--text)}
+.nn-chain b,.nn-metrics b{font-size:17px}
+.nn-flow{width:min(100%,420px);margin:auto}
+.nn-flow svg{margin:auto;width:100%;overflow:hidden}
+.nn-sources strong{font-size:19px;color:var(--soft)}
+.nn-sources span:first-child strong,.nn-probs strong:first-child{color:var(--accent)}
+.nn-sources span:nth-child(2) strong,.nn-probs strong:nth-child(2){color:var(--good)}
+.nn-result{display:grid;gap:2px;width:fit-content;margin:auto;min-width:min(100%,190px)}
+.nn-result b{font-size:18px}
+.nn-more{font-size:15px;color:var(--text)}
+.nn-more summary{padding-block:10px;min-height:44px}
+.nn-more p,.nn-more .nn-workers{padding:7px 0 12px}
+.nn-faq{gap:0}
+.nn-faq details+details{border-top:1px solid var(--line)}
+.nn-heads,.nn-predictions,.nn-probs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-variant-numeric:tabular-nums
+}
+.nn-heads>div,.nn-predictions>span{
+  display:grid;gap:8px;align-content:start;min-width:0;padding:13px;background:var(--paper);border-radius:16px
+}
+.nn-heads .choice{padding:9px;min-height:44px}
+.nn-heads .small{font-size:13px}
+.nn-mini{width:100%;height:13px;background:var(--line);border-radius:14px;overflow:hidden;display:flex}
+.nn-mini i{background:var(--accent);height:100%}
+.nn-mini i+i,.nn-error.nn-test i{background:var(--good)}
+.nn-mini i+i+i{background:var(--soft)}
+.nn-calculation,.nn-inspector{gap:14px;font-variant-numeric:tabular-nums}
+.nn-calculation .nn-heads>div{padding:12px 7px}
+.nn-calculation table,.nn-comparison table{width:100%;border-collapse:collapse;line-height:1.35}
+.nn-calculation table{font-size:13px}
+.nn-calculation :is(td,th){padding:5px 2px}
+.nn-calculation th,.nn-comparison th{font-weight:600;color:var(--text)}
+.nn-calculation th:first-child,.nn-comparison th:first-child{text-align:left}
+.nn-calculation tr+tr,.nn-comparison tr+tr{border-top:1px solid var(--line)}
+.nn-probs{width:min(100%,460px);margin:auto;font-size:17px}
+.nn-probs strong:first-child{text-align:left}
+.nn-probs strong+strong{text-align:right}
+.nn-probs .nn-mini{grid-column:1/-1;height:21px}
+.nn-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nn-grid.nn-pair{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,420px);margin:auto}
+.nn-grid .choice,.nn-materials .choice{flex-direction:column;gap:5px;padding:10px 5px;align-items:center;overflow-wrap:anywhere}
+.nn-grid .choice small,.nn-materials .choice small{white-space:normal}
+.nn-grid .choice[aria-pressed=true] small{color:var(--accent)}
+.nn-grid .choice b{color:var(--accent)}
+.nn-materials .choice{padding:12px;flex:1 1 150px}
+.nn-comparison{background:var(--paper);border-radius:13px;padding:6px 12px}
+.nn-comparison :is(td,th){width:33.333%;padding:8px;font-size:14px}
+.nn-comparison th[scope="row"],.nn-comparison tbody th{font-size:14px}
+.nn-comparison small{display:block;font-size:13px;color:var(--soft)}
+.nn-error{display:block;background:var(--line);height:6px;margin-top:5px;border-radius:8px;overflow:hidden}
+.nn-error i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.nn-extra{border-top:1px solid var(--line);padding-top:14px}
+.nn-extra .actions{margin:0;justify-content:flex-start}
+.nn-file{gap:5px}
+.nn-file samp{color:var(--accent);font-size:15px;overflow-wrap:anywhere}
+.nn-workers .choices{justify-content:flex-start}
+@media(max-width:820px){
+  .nn-calculation .nn-heads{grid-template-columns:minmax(0,1fr)}
+  .nn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .nn-heads{gap:7px}
+  .nn-heads>div,.nn-predictions>span{padding:10px 7px}
+  .nn-heads .choice{font-size:14px;padding:8px 4px}
+  .nn-track,.nn-chain{gap:16px}
+  .nn-track span+span:before,.nn-chain span+span:before{width:16px}
+  .nn-chain>span,.nn-metrics>span,.nn-track>span,.nn-sources>span{font-size:13px}
+  .nn-chain b,.nn-metrics b,.nn-sources strong,.nn-probs strong{font-size:15px}
+  .nn-sources small,.nn-track small{font-size:12px}
+  .nn-probs,.nn-grid,.nn-sources,.nn-metrics,.nn-predictions{gap:6px}
+  .nn-grid .choice,.nn-heads b,.nn-materials .choice{font-size:14px}
+  .nn-comparison{padding:5px}
+  .nn-comparison :is(th,td,tbody th){font-size:13px;padding:7px 3px}
+  .nn-comparison small{font-size:12px}
+  .nn-calculation table,.nn-file samp{font-size:13px}
+  .nn-materials .choice{flex-basis:100%}
+}
+@media(max-width:390px){
+  .nn-calculation table{font-size:12px}
+  .nn-heads,.nn-predictions{grid-template-columns:minmax(0,1fr)}
+  .nn-chain,.nn-metrics{grid-template-columns:minmax(0,1fr);gap:6px}
+  .nn-chain>span,.nn-metrics>span{display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+  .nn-chain span+span:before{content:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .nn-flow path{animation:nn-pass .35s ease-out}
+  @keyframes nn-pass{from{stroke-dasharray:0 220}to{stroke-dasharray:220 0}}
+}

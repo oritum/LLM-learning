@@ -3,45 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Как работают LLM и AI-агенты. Десять интерактивных уроков для авторов агентов в Microsoft Copilot Studio.">
-  <title>Как работают LLM и AI-агенты · LLM Lab</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg">
-  <link rel="stylesheet" href="styles.css">
-  <script>
-    try {
-      if (localStorage.getItem('llmlab.theme') === 'dark') document.documentElement.dataset.theme = 'dark'
-    } catch {}
-  </script>
-  <script defer src="art.js"></script>
-  <script defer src="lessons.js"></script>
-  <script defer src="labs.js"></script>
-  <script defer src="resources.js"></script>
-  <script defer src="app.js"></script>
+  <title>Собери свой ИИ · LLM Lab</title>
+  <meta name="description" content="Пройди десять миров с Луми. Разбери текст на токены, обучи маленькую сеть и собери агента для путешествия. Интерактивное путешествие по устройству искусственного интеллекта.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="v2/styles.css">
+  <link rel="stylesheet" href="v2/voyage.css">
+  <link rel="stylesheet" href="v2/language.css">
+  <link rel="stylesheet" href="v2/network.css">
+  <link rel="stylesheet" href="v2/research.css">
+  <script defer src="v2/art.js"></script>
+  <script defer src="v2/models.js"></script>
+  <script defer src="v2/missions.js"></script>
+  <script defer src="v2/depth.js"></script>
+  <script defer src="v2/language.js"></script>
+  <script defer src="v2/network.js"></script>
+  <script defer src="v2/generation.js"></script>
+  <script defer src="v2/research.js"></script>
+  <script defer src="v2/agents.js"></script>
+  <script defer src="v2/copilot.js"></script>
+  <script defer src="v2/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
-  <header class="site-head">
-    <div class="wrap header-inner">
-      <a class="brand" href="#course" aria-label="LLM Lab, программа курса"><img src="logo.svg" alt="" width="36" height="36">LLM Lab</a>
-      <nav id="nav" aria-label="Разделы курса"></nav>
-      <div class="tools">
-        <button id="progress" type="button" aria-haspopup="dialog" title="Мой прогресс"></button>
-        <span class="divide"></span>
-        <button id="theme" class="square" type="button" aria-label="Сменить тему"></button>
-      </div>
+  <header><div class="wrap topbar">
+    <a class="brand" href="#map" aria-label="LLM Lab · карта"><img src="logo.svg" alt="" width="36" height="36">LLM Lab</a>
+    <nav aria-label="Путешествие"></nav>
+    <div class="utilities">
+      <button id="progress" aria-haspopup="dialog"></button>
+      <button id="theme" class="square" aria-label="Тема"></button>
+      <button id="menu" class="square" aria-label="Меню" aria-haspopup="dialog"></button>
     </div>
-  </header>
-  <div class="wrap" id="storage-warning" hidden role="status">Хранилище браузера недоступно. Прогресс сохранится только до закрытия или обновления страницы.</div>
-  <main id="main" class="wrap" tabindex="-1">
-    <noscript>Включите JavaScript в браузере для прохождения интерактивного курса.</noscript>
+  </div></header>
+  <div id="warning" role="status" class="wrap" hidden>Браузер запретил сохранение. Опыты продолжат работать до перезагрузки.</div>
+  <main id="main" tabindex="-1">
+    <noscript>Для работы лаборатории включите JavaScript в браузере.</noscript>
   </main>
-  <footer class="wrap site-footer">
-    <span>LLM Lab</span>
-    <a href="#test">Итоговый тест</a>
-    <a href="#memo">Памятка</a>
-    <a href="#sources">Источники</a>
-  </footer>
-  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-  <div id="notice" class="sr" aria-live="polite"></div>
+  <dialog aria-labelledby="dialog-title"></dialog>
+  <div class="sr" aria-live="polite" id="notice"></div>
 </body>
 </html>
