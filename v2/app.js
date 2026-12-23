@@ -81,8 +81,8 @@ function theme(){
   b.innerHTML=icon(state.dark?'sun':'moon',21)
 }
 function header(page){
-  document.querySelector('nav').innerHTML=[['map','Карта','map'],['helper','Мой помощник','bot'],['discoveries','Открытия','gem']].map(([link,name,ico])=>
-    `<a href="#${link}" ${page===link?'aria-current="page"':''}>${icon(ico,19)}${name}</a>`).join('')
+  document.querySelector('nav').innerHTML=[['map','Карта','map'],['theory','Теория','book'],['helper','Мой помощник','bot'],['discoveries','Открытия','gem']].map(([link,name,ico])=>
+    `<a href="${link==='theory'?reader.contentsHref():'#'+link}" ${page===link?'aria-current="page"':''}>${icon(ico,19)}${name}</a>`).join('')
   document.querySelector('#menu').innerHTML=icon('menu',21)
   statusCount()
 }
@@ -100,12 +100,14 @@ function popup(title,body){
 function menu(){
   popup('Меню',`<div class="menu-list">
     <a href="#map">${icon('map')}Карта приключения</a>
+    <a href="${reader.contentsHref()}">${icon('book')}Теория · оглавление</a>
     <button id="my-steps">${icon('flag')}Мой прогресс</button>
     <button id="about">${icon('info')}Об этом приключении</button>
     <a href="classic.html">${icon('book')}Первая версия курса ${icon('up',16)}</a>
     </div>`)
   dialog.querySelector('#my-steps').onclick=progress
   dialog.querySelector('#about').onclick=()=>popup('О путешествии',`<p>Все острова можно посетить в любом порядке. Сначала сделай предположение, потом измени условия и проверь, что получится. Вкладки «Заглянуть внутрь» и «Применить на практике» необязательны.</p>
+    <p>В <a class="inline" href="${reader.contentsHref()}">учебнике</a> можно читать главы по порядку или открыть объяснение из любого опыта. Место чтения запоминается отдельно от заданий.</p>
     <p>Луми — персонаж. Его умения соединяют отдельные задачи в одну историю. Реальные модели собирают и обучают иначе. Здесь работают простые расчёты и подготовленные примеры, без подключения к ИИ.</p>
     <p>Прогресс остаётся в этом браузере. Стрелки клавиатуры меняют ползунки, Tab выбирает элементы, Enter и пробел нажимают кнопки.</p>
     <a class="inline" href="#sources">На чём основаны опыты ${icon('arrow',16)}</a>`)
@@ -122,7 +124,7 @@ function progress(){
     <div class="menu-list progress-menu">${keys.map(k=>`<a href="${route(k,nextMissing(k)??0)}">${icon(complete(k)?'check':worlds[k].icon)}${worlds[k].label} · ${worlds[k].name}<small>${state[k].done.length}/${worlds[k].steps}</small></a>`).join('')}</div>
     ${legacySummary()}<button id="erase" class="inline">${icon('reset',15)} Сбросить приключение</button>`)
   dialog.querySelector('#erase').onclick=()=>{
-    popup('Начать заново?',`<p>Удалятся опыты, умения и открытия Луми. Первая версия курса и тема останутся без изменений.</p>
+    popup('Начать заново?',`<p>Удалятся опыты, умения и открытия Луми. Закладка в учебнике, тема и данные первой версии сохранятся.</p>
       <div class="actions"><button class="secondary" data-close>Отмена</button><button class="primary" id="confirm">Начать заново</button></div>`)
     dialog.querySelector('#confirm').onclick=()=>{
       state={...fresh(),dark:state.dark}
@@ -157,7 +159,10 @@ function drawMap(){
         <div class="kicker">${icon('spark',19)}Интерактивное путешествие</div>
         <h1>Собери свой <em>ИИ<svg viewBox="0 0 124 15" aria-hidden="true"><path d="M3 12Q49-3 121 6Q56 5 4 15Z" fill="currentColor"/></svg></em></h1>
         <p>Узнай, как работает искусственный интеллект. Научи&nbsp;Луми работать с текстом и собери своего агента.</p>
-        <a class="primary start" href="${next}">${label}${icon('arrow',22)}</a>
+        <div class="journey-actions">
+          <a class="primary start" href="${next}">${label}${icon('arrow',22)}</a>
+          <a class="secondary read-start" href="${reader.resume()}">${icon('book',19)}Читать теорию</a>
+        </div>
       </div>
       <button class="greeting" aria-label="Познакомиться с Луми">
         <span class="bubble">${countSkills()===keys.length?'Я готов! Проверим?':started?'Продолжим?':'Привет! Я Луми'}</span>
@@ -235,25 +240,7 @@ function drawSources(){
   const [,key,num,level]=location.hash.slice(1).split('/')
   const back=keys.includes(key)&&Number.isInteger(+num)&&+num>0&&+num<=worlds[key].steps&&Object.hasOwn(depths,level)
     ?route(key,+num-1,level):null
-  const refs=[
-    ['Stanford · Подсчёт продолжений в коротких цепочках слов','https://web.stanford.edu/~jurafsky/slp3/3.pdf'],
-    ['OpenAI · Как текст разбивается на токены','https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens'],
-    ['Google · Большие языковые модели','https://developers.google.com/machine-learning/crash-course/llm/transformers'],
-    ['Google · Нейроны, веса и слои','https://developers.google.com/machine-learning/crash-course/neural-networks/nodes-hidden-layers'],
-    ['Stanford · Зачем задаче «ровно один» нужна сеть','https://web.stanford.edu/~jurafsky/slp3/old_aug24/7.pdf#page=6'],
-    ['Hugging Face · Разбиение текста на части','https://huggingface.co/learn/llm-course/en/chapter6/5'],
-    ['Google · Пространство представлений','https://developers.google.com/machine-learning/crash-course/embeddings/embedding-space'],
-    ['Vaswani и др. · Внимание и архитектура Transformer','https://arxiv.org/pdf/1706.03762#page=4'],
-    ['Google · Переобучение','https://developers.google.com/machine-learning/crash-course/overfitting/overfitting'],
-    ['Ouyang и др. · Настройка по отзывам людей','https://arxiv.org/abs/2203.02155'],
-    ['OpenAI · Как обучаются модели','https://help.openai.com/en/articles/7842364-how-chatgpt-and-our-foundation-models-are-developed'],
-    ['Carlini и др. · Запоминание отдельных фрагментов','https://arxiv.org/abs/2012.07805'],
-    ['Hugging Face · Загрузка весов','https://huggingface.co/docs/transformers/en/models'],
-    ['Hugging Face · Стратегии генерации','https://huggingface.co/docs/transformers/en/generation_strategies'],
-    ['Lewis и др. · Поиск документов и генерация ответов','https://arxiv.org/abs/2005.11401'],
-    ['OpenAI · Как приложение вызывает инструменты','https://developers.openai.com/api/docs/guides/function-calling'],
-    ['Anthropic · Работа с агентами','https://www.anthropic.com/engineering/building-effective-agents']
-  ]
+  const refs=Object.values(readingSources)
   main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы на английском пригодятся для более глубокого изучения.')}
     <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div></div>`
 }
@@ -279,6 +266,7 @@ function drawWorld(key,step,level){
         <button class="hint" aria-expanded="false" aria-controls="clue">${icon('bulb',17)} Подсказка</button></div>
         <div class="hint-text" id="clue" hidden></div>
         <h1>${mission[0]}</h1>`}
+      ${reader.introduction(key,step,level)}
       <div class="workspace"></div>
       <div class="status" aria-live="polite"></div>
       <div class="step-footer"></div>
@@ -348,6 +336,12 @@ function drawWorld(key,step,level){
 
 function render(){
   if(dialog.open)dialog.close()
+  if(/^#theory(?:[/?]|$)/.test(location.hash)){
+    header('theory')
+    main.className='textbook'
+    reader.open()
+    return
+  }
   const [k='map',num,depth]=(location.hash.slice(1)||'map').split('/')
   if(/^(course|test|lesson-\d+|glossary|memo)$/.test(k)){
     location.replace('classic.html#'+k)
