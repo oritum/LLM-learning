@@ -31,19 +31,22 @@ const depths={basic:['book','Понять'],inside:['lens','Заглянуть �
 function loadData(key){
   let saved
   try{saved=localStorage.getItem(key)}catch{warn()}
-  if(key==='llmlab.theme'&&saved==='dark')return saved
+  if(key==='llmlab.theme')return saved
   try{return JSON.parse(saved)}catch{return null}
 }
 function warn(){document.querySelector('#warning').hidden=false}
 const isRecord=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)
 function fresh(){
-  const result={last:'intro',dark:false,bonus:{}}
+  // While dark is null the page follows the system theme. The theme button sets true or false.
+  const result={last:'intro',dark:null,bonus:{}}
   for(const key of keys)result[key]={at:0,done:[],trials:{},inside:{},practice:{}}
   return result
 }
 function restore(){
-  const raw=loadData(progressKey), s=fresh()
-  s.dark=typeof raw?.dark==='boolean'?raw.dark:loadData('llmlab.theme')==='dark'
+  const raw=loadData(progressKey), s=fresh(), oldTheme=loadData('llmlab.theme')
+  // index.html repeats this choice before the styles load.
+  if(typeof raw?.dark==='boolean')s.dark=raw.dark
+  else if(oldTheme)s.dark=oldTheme==='dark'
   if(!isRecord(raw))return s
   if(keys.includes(raw.last))s.last=raw.last
   if(isRecord(raw.bonus))s.bonus=raw.bonus
@@ -58,11 +61,43 @@ function restore(){
   }
   return s
 }
+const readProgress=()=>{try{return localStorage.getItem(progressKey)}catch{return null}}
+// What this tab last read or wrote. A different value means another tab has saved since.
+let stored=readProgress()
 let state=restore()
+// The experiment on screen, and a way to redraw whatever shows progress there.
+let opened=null,refresh=null
 const old=loadData('llmlab.progress.1')
 const oldLessons=Array.isArray(old?.done)?[...new Set(old.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=10))]:[]
 function save(){
-  try{localStorage.setItem(progressKey,JSON.stringify(state))}catch{warn()}
+  try{
+    const raw=JSON.stringify(state)
+    localStorage.setItem(progressKey,raw)
+    stored=raw
+  }catch{warn()}
+}
+// Take progress saved by another tab before this one writes again and erases it.
+// The open experiment keeps its own answers, because its controls hold that object.
+function sync(){
+  const raw=readProgress()
+  if(!raw||raw===stored)return
+  stored=raw
+  const next=restore()
+  if(opened){
+    const {key,step,level}=opened
+    next[key].at=step
+    if(level==='basic')next[key].trials[step]=state[key].trials[step]
+    else next[key][level]=state[key][level]
+  }
+  for(const k of keys){
+    delete state[k].tuned
+    Object.assign(state[k],next[k])
+  }
+  state.bonus=next.bonus
+  state.dark=next.dark
+  theme()
+  statusCount()
+  refresh?.()
 }
 const complete=k=>state[k].done.length===worlds[k].steps
 const countSkills=()=>keys.filter(complete).length
@@ -73,12 +108,15 @@ function nextRoute(){
   return k?route(k,state[k].done.includes(state[k].at)?nextMissing(k):state[k].at):'#helper'
 }
 function announce(text){document.querySelector('#notice').textContent=text}
+const systemDark=matchMedia('(prefers-color-scheme: dark)')
+const isDark=()=>state.dark??systemDark.matches
 function theme(){
-  document.documentElement.dataset.theme=state.dark?'dark':'light'
+  const dark=isDark()
+  document.documentElement.dataset.theme=dark?'dark':'light'
   const b=document.querySelector('#theme')
-  b.title=state.dark?'Светлая тема':'Тёмная тема'
+  b.title=dark?'Светлая тема':'Тёмная тема'
   b.setAttribute('aria-label',b.title)
-  b.innerHTML=icon(state.dark?'sun':'moon',21)
+  b.innerHTML=icon(dark?'sun':'moon',21)
 }
 function header(page){
   document.querySelector('nav').innerHTML=[['map','Карта','map'],['theory','Теория','book'],['helper','Мой помощник','bot'],['discoveries','Открытия','gem']].map(([link,name,ico])=>
@@ -253,6 +291,8 @@ function drawWorld(key,step,level){
   if(!isRecord(s.trials[step]))s.trials[step]={}
   save()
   const advanced=level!=='basic'
+  opened={key,step,level}
+  refresh=advanced?null:nav
   main.innerHTML=`<div class="expedition wrap ${key}">
     <div class="breadcrumbs">
       <a class="inline" href="#map">${icon('back',17)}Карта</a>
@@ -268,6 +308,7 @@ function drawWorld(key,step,level){
         <h1>${mission[0]}</h1>`}
       ${reader.introduction(key,step,level)}
       <div class="workspace"></div>
+      ${advanced?'':`<p class="lesson-after" hidden>${theory[key].parts[step].intro}</p>`}
       <div class="status" aria-live="polite"></div>
       <div class="step-footer"></div>
     </section>
@@ -302,6 +343,8 @@ function drawWorld(key,step,level){
     const missed=nextMissing(key)
     const next=last?(missed==null||missed===step?'#map':route(key,missed)):route(key,step+1)
     const earned=s.done.includes(step)
+    // The summary gives the answer away, so it waits until the experiment is passed.
+    main.querySelector('.lesson-after').hidden=!earned
     const label=last?next==='#map'?'К карте':'К пропущенному опыту':earned?'Дальше':'Пропустить'
     footer.innerHTML=`<a class="inline" href="${step===0?'#map':route(key,step-1)}">${icon('back',16)}${step===0?'Карта':'Назад'}</a>
       ${earned?'<span class="saved">'+icon('check',16)+' Опыт пройден</span>':''}
@@ -336,6 +379,7 @@ function drawWorld(key,step,level){
 
 function render(){
   if(dialog.open)dialog.close()
+  opened=refresh=null
   if(/^#theory(?:[/?]|$)/.test(location.hash)){
     header('theory')
     main.className='textbook'
@@ -358,8 +402,12 @@ function render(){
     drawWorld(k,step,Object.hasOwn(depths,depth)?depth:'basic')
   }else if(isPage){
     title=special[k][0]
-    special[k][1]()
-  }else drawMap()
+    refresh=special[k][1]
+    refresh()
+  }else{
+    refresh=drawMap
+    drawMap()
+  }
   document.title=title+' · LLM Lab'
   const focusTarget=isWorld?main.querySelector('h1'):main
   focusTarget.tabIndex=-1
@@ -370,7 +418,8 @@ function render(){
     else window.scrollTo(0,0)
   }else window.scrollTo(0,0)
 }
-document.querySelector('#theme').onclick=()=>{state.dark=!state.dark;theme();save()}
+document.querySelector('#theme').onclick=()=>{state.dark=!isDark();theme();save()}
+systemDark.addEventListener('change',theme)
 document.querySelector('#progress').onclick=progress
 document.querySelector('#menu').onclick=menu
 dialog.addEventListener('click',event=>{
@@ -382,5 +431,8 @@ dialog.addEventListener('click',event=>{
 })
 document.querySelector('.skip').onclick=e=>{e.preventDefault();main.focus()}
 window.addEventListener('hashchange',render)
+// A frozen or restored tab can miss the storage event, so check again when it comes back.
+for(const type of ['storage','focus','pageshow'])window.addEventListener(type,sync)
+document.addEventListener('visibilitychange',sync)
 theme()
 render()

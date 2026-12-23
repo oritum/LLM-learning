@@ -38,8 +38,7 @@ const reader=(()=>{
     const n=basic?step+1:lesson.focus[level==='inside'?0:1]
     const part=lesson.parts[n-1]
     const href=chapter(key,n)+returnPath(key,step,level)
-    return `<div class="lesson-note${basic?'':' lesson-note-deep'}">
-      ${basic?`<p>${part.intro}</p>`:''}
+    return `<div class="lesson-note">
       <a href="${href}" aria-label="Теория к опыту. ${part.heading}">${icon('book',17)}${basic?'Теория к опыту':'Теория · '+part.heading}${icon('chevron',14)}</a>
     </div>`
   }
@@ -56,6 +55,64 @@ const reader=(()=>{
   }
 
   const normal=text=>text.toLowerCase().replaceAll('ё','е').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim()
+  const wordsOf=text=>text.match(/[a-zа-я0-9]+/g)||[]
+  // Beginnings of words that readers search for but the chapters express differently,
+  // with the sections that answer them. Leave out topics the book does not cover.
+  const aliases=[
+    ['ai',['intro/1','agent/1']],
+    ['chatgpt gpt чат бот чатбот language model',['intro/1']],
+    ['context',['words/2','generation/4']],
+    ['промпт prompt instruction',['words/2','generation/4','agent/2']],
+    ['token',['tokens/2']],
+    ['vector',['vectors/1','library/3']],
+    ['embedding',['vectors/4','library/3']],
+    ['semantic similarity семантич',['vectors/2','library/3']],
+    ['neural neuron network',['beacon/1','beacon/4']],
+    ['layer',['beacon/4','attention/5']],
+    ['weight parameter',['beacon/1','beacon/2','training/5']],
+    ['machine машинн learning training',['training/1']],
+    ['gradient loss',['training/1']],
+    ['overfitting',['training/3']],
+    ['fine tuning файнтюн pretrain pre post training instruction rlhf',['training/4']],
+    ['инференс',['generation/1','training/5']],
+    ['temperature сэмпл',['generation/3']],
+    ['window',['generation/4']],
+    ['hallucination',['errors/1']],
+    ['search retriev извлечен',['library/1','library/3']],
+    ['hybrid keyword',['library/3']],
+    ['безопасн security',['library/3','agent/1','trip/3']],
+    ['agent tool function calling api',['agent/1']],
+    ['memory state',['agent/2']],
+    ['orchestrat',['agent/3']]
+  ].map(([names,places])=>[names.split(' '),places])
+  const endings=new Set(['',...`а я о е у ю ы и ь й ам ям ами ями ах ях ов ев ей ом ем ой ью ия ие ию ии ий ией ием иям иями иях
+    ый ая яя ое ее ые ого его ому ему ым им ую юю ых их ыми ими ить ать`.split(/\s+/)])
+  const isEnding=s=>endings.has(s)||endings.has(s.replace(/^[еая]?нн?/,''))
+  // «токены» and «токенов» are one word with different endings. A soft sign pairs only
+  // with soft endings: «сеть» and «сети» match, «веса» and «весь» do not.
+  const soft=/^[ьиеюя]/
+  function sameWord(a,b){
+    let n=0
+    while(n<a.length&&a[n]===b[n])n++
+    for(;n>2;n--){
+      const x=a.slice(n),y=b.slice(n)
+      if((x==='ь'||y==='ь')&&!(soft.test(x)&&soft.test(y)))continue
+      if(isEnding(x)&&isEnding(y))return true
+    }
+    return false
+  }
+  const isAlias=(name,w)=>name===w||w.length>2&&(name.startsWith(w)||name.length>3&&w.startsWith(name))
+  function finds(text,place,query){
+    const known=wordsOf(text),wanted=wordsOf(query)
+    return wanted.length>0&&wanted.every(w=>known.some(t=>t.startsWith(w)||sameWord(t,w))||
+      aliases.some(([names,places])=>places.includes(place)&&names.some(name=>isAlias(name,w))))
+  }
+  // The part of a chapter that answers the query: the exact phrase first, then its words in any form.
+  function findPart(key,query){
+    const texts=theory[key].parts.map(p=>normal([p.heading,...p.body.filter(b=>typeof b==='string')].join(' ')))
+    const exact=texts.findIndex(text=>text.includes(query))
+    return exact<0?texts.findIndex((text,i)=>finds(text,`${key}/${i+1}`,query)):exact
+  }
   function contents({suffix,back}){
     const mark=last(),start=resume()+suffix
     document.title='Теория · LLM Lab'
@@ -85,8 +142,9 @@ const reader=(()=>{
       list.innerHTML=atlas.map(([group,,members])=>{
         const links=members.map(key=>{
           const ch=theory[key]
-          const i=q?ch.parts.findIndex(p=>normal([p.heading,...p.body.filter(b=>typeof b==='string')].join(' ')).includes(q)):-1
-          if(q&&i<0&&!normal([ch.title,ch.topics,ch.lead,worlds[key].name,group].join(' ')).includes(q))return ''
+          const i=q?findPart(key,q):-1
+          const about=normal([ch.title,ch.topics,ch.lead,worlds[key].name,group].join(' '))
+          if(q&&i<0&&!about.includes(q)&&!finds(about,key,q))return ''
           count++
           return `<li><a href="${chapter(key,i+1)+suffix}">
             <span class="book-no">${number(key)}</span>
