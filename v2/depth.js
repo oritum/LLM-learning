@@ -1,10 +1,9 @@
 'use strict'
 
-const chapters={}
 const labsByWorld={}
 
 // Sliders and buttons stay in place when the experiment recalculates.
-function runExperiment(root, data, save, build, heading='h1') {
+function runExperiment(root, data, save, build) {
   const draw = build({start,add,finish,change,choices,slider,data})
   draw()
 
@@ -17,7 +16,7 @@ function runExperiment(root, data, save, build, heading='h1') {
   }
 
   function start(title, task) {
-    add(root, heading, title)
+    add(root, 'h1', title)
     add(root, 'p', task)
     return add(root, 'div', '', 'board')
   }

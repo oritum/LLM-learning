@@ -246,9 +246,7 @@ nav a[aria-current]{color:var(--accent);background:var(--tint)}
 .hint:hover,.hint[aria-expanded=true],.hint-text{background:var(--peach);color:var(--amber)}
 .hint-text{margin:0 0 17px;padding:11px 16px;border-radius:14px;font-size:15px}
 .station h1{font-size:clamp(25px,3vw,33px);line-height:1.2}
-.workspace h1,.extra h1{margin-top:10px}
-.workspace h2{font-size:25px}
-.workspace,.extra h1+p{margin-top:10px}
+.workspace,.workspace h1{margin-top:10px}
 .workspace,.board,.results,.ability,.past{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .workspace>p:first-child,.workspace>h1+p{font-size:17px}
 .workspace>.primary,.workspace>.inline{justify-self:center}
@@ -307,9 +305,6 @@ nav a[aria-current]{color:var(--accent);background:var(--tint)}
 .ticket strong{display:flex;gap:8px;align-items:center}
 .schedule{display:flex;gap:24px;margin-top:12px;color:var(--soft);font-size:13px}
 .schedule b{display:block;font-size:22px;color:var(--ink)}
-.extra .levels{background:var(--bg);margin:17px 0 22px;max-width:none}
-.extra details{border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
-.extra details p{margin-block:10px}
 
 /* Inspect the rows that actually contributed to each total. */
 .sentence{font-weight:640;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.038em;line-height:1.32;padding:6px 0;text-wrap:balance}
@@ -430,7 +425,6 @@ dialog .menu-list{border:none;box-shadow:none;padding:0}
   .breadcrumbs span{max-width:55%;text-wrap:balance}
   .breadcrumbs .square{width:42px}
   .levels{border-radius:15px;padding:4px;gap:2px;display:grid;grid-template-columns:.75fr 1.05fr 1.34fr}
-  .extra .levels{grid-template-columns:repeat(3,1fr);margin:13px auto 17px}
   .levels .icon{display:none}
   .levels a{font-size:13px;line-height:1.22;padding:6px 4px;border-radius:11px;min-height:44px;text-wrap:balance}
   .station{padding:10px 16px 19px}
@@ -442,8 +436,7 @@ dialog .menu-list{border:none;box-shadow:none;padding:0}
   .steps a{width:auto;flex:1;height:38px}
   .steps a:after{height:6px}
   .workspace,.results,.board,.ability{gap:12px;font-size:15px}
-  .workspace>p:first-child,.workspace>h1+p,.extra p{font-size:15px}
-  .workspace h2{font-size:21px}
+  .workspace>p:first-child,.workspace>h1+p{font-size:15px}
   .board{padding:15px 11px;border-radius:16px}
   .board>strong{font-size:17px}
   .board li,.board label{font-size:14px}

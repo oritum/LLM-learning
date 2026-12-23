@@ -102,7 +102,6 @@ function menu(){
     <a href="#map">${icon('map')}Карта приключения</a>
     <button id="my-steps">${icon('flag')}Мой прогресс</button>
     <button id="about">${icon('info')}Об этом приключении</button>
-    ${Object.entries(chapters).map(([id,[name]])=>`<a href="#${id}">${icon('bag')}${name} <small>По желанию</small></a>`).join('')}
     <a href="classic.html">${icon('book')}Первая версия курса ${icon('up',16)}</a>
     </div>`)
   dialog.querySelector('#my-steps').onclick=progress
@@ -354,7 +353,7 @@ function render(){
     location.replace('classic.html#'+k)
     return
   }
-  const special={...chapters,helper:['Мой помощник',drawHelper],discoveries:['Открытия',drawDiscoveries],sources:['Источники',drawSources]}
+  const special={helper:['Мой помощник',drawHelper],discoveries:['Открытия',drawDiscoveries],sources:['Источники',drawSources]}
   const isWorld=keys.includes(k),isPage=Object.hasOwn(special,k)
   header(isPage?k:'map')
   main.className=isWorld?'world':isPage?'resource':'map'

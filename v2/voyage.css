@@ -130,13 +130,6 @@ dialog .workspace .board{max-width:100%}
   .board code{overflow-wrap:anywhere}
 }
 
-.extra .levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.extra .levels a{padding-inline:4px}
-.extra .workspace .choices{flex-wrap:wrap}
-.extra .workspace .choice{padding-inline:12px}
-@media(max-width:405px){
- .extra .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(min-width:1001px) and (max-height:740px){
  .hero h1{font-size:52px}
  .island{width:71%}

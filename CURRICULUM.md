@@ -58,16 +58,6 @@
 
 В [финале](./index.html#trip/1) участник собирает помощника для поездки и проверяет его работу при изменении погоды. Отличительный признак успешного решения — участник может показать, откуда взялись время, сумма и разрешение на запись. Вся задача решается средствами общего курса.
 
-## Необязательная глава · Microsoft Copilot Studio
-
-Глава открывается отдельно из меню. Можно пройти весь курс, получить все умения, открытия и выполнить финальную миссию без неё. Она не входит в карту зависимостей. Для осмысленного переноса полезны миры 8–10. Для входа в главу нет проверок прогресса и не требуется учётная запись.
-
-В трёх [коротких разборах](./index.html#copilot) участник выясняет, достаточно ли согласования заявки для вывода об оплате, как реплика сотрудника меняет черновик и от чьего имени действует инструмент. Все данные вымышлены.
-
-В [проекте](./index.html#copilot/office) сотрудник спрашивает, подходит ли гостиница за 430 монет, согласована ли поездка и когда есть свободный час. Тема уточняет номер заявки. Эксперт по поездкам получает правило из SharePoint и статус TR-42 через инструмент. Эксперт по расписанию проверяет календарь. Управляющий агент собирает ответ по частям. Участник сравнивает архивную и действующую редакции, проверяет вложение с посторонней командой и меняет права подключения.
-
-Контрольные запросы проверяют в том числе доступ коллеги и отказ календаря. По журналу можно сравнить качество, условные затраты и время с повторным обращением и без него. Выбор шагов сопоставляется с генеративной оркестрацией, уточнение с темой, библиотека с источником знаний, действие с инструментом через соединитель или MCP. Модель демонстрирует один способ организации работы. Из неё нельзя вывести внутренний порядок вызовов Microsoft.
-
 ## Опоры для проверки фактов
 
 - Подсчёт продолжений сверяется с [Jurafsky и Martin, N-gram Language Models](https://web.stanford.edu/~jurafsky/slp3/3.pdf). Переход к реальной модели поясняют [Hugging Face о токенизации BPE](https://huggingface.co/learn/llm-course/en/chapter6/5), [OpenAI о токенах](https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens) и [Google о языковых моделях](https://developers.google.com/machine-learning/crash-course/llm/transformers).
@@ -75,4 +65,3 @@
 - Архитектура и представления сверены с [Attention Is All You Need](https://arxiv.org/abs/1706.03762) и [Google об embeddings](https://developers.google.com/machine-learning/crash-course/embeddings). Подготовка модели и перенос параметров описаны в [обзоре OpenAI](https://help.openai.com/en/articles/7842364-how-chatgpt-and-our-foundation-models-are-developed) и [документации Transformers](https://huggingface.co/docs/transformers/en/main_classes/model).
 - Для сравнения результатов обучения использованы [разбор переобучения Google](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting), [работа о настройке по отзывам людей](https://arxiv.org/abs/2203.02155) и [исследование запоминания фрагментов](https://arxiv.org/abs/2012.07805). Выбор продолжений сопоставлен со [стратегиями генерации](https://huggingface.co/docs/transformers/en/generation_strategies).
 - Для поиска и действий использованы [статья о RAG](https://arxiv.org/abs/2005.11401), [описание вызова функций](https://developers.openai.com/api/docs/guides/function-calling) и [разбор агентных систем Anthropic](https://www.anthropic.com/engineering/building-effective-agents).
-- Только для дополнительной главы возможности продукта сверяются с Microsoft Learn по [оркестрации](https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-generative-actions), [темам](https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-create-edit-topics), [SharePoint](https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-sharepoint), [MCP](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp), [аутентификации](https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-enduser-authentication), [дочерним агентам](https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-agent-child-agent) и [оценке](https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-agent-evaluation-intro). Доступность функций для конкретной среды нужно проверять отдельно.
