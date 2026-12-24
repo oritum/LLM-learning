@@ -161,7 +161,89 @@ function solve({text,show,ask,options}){
       return own[0][0]>own[1][0]?'К причалу '+own[0][1]:'Сначала уточнить в порту'
     }],
     [/^(?:В автобусе|В коробку входит|Билет стоит|На одну полку нужно) (\d+) .+? (\d+)\. Луми разделил и ответил: \d+\. Сколько (автобусов|коробок|билетов|полок)/,(each,all,what)=>
-      Math[['автобусов','коробок'].includes(what)?'ceil':'floor'](all/each)]
+      Math[['автобусов','коробок'].includes(what)?'ceil':'floor'](all/each)],
+    [/^Сегодня \d+ (\S+)\. Луми нашёл в библиотеке.+До скольких открыт[ао]? (\S+)\?/,(month,place)=>{
+      const name={мая:'май',июня:'июнь',июля:'июль',августа:'август',сентября:'сентябрь'}[month]
+      return only(texts.filter(([title])=>title.toLowerCase()===`${place}, ${name}`).map(row=>row[1].split(' до ')[1]))
+    }],
+    [/^Сегодня (\S+)\. Из страницы.+до скольких открыт[ао]? (\S+)\?/,(day,place)=>{
+      const often={пятница:'По пятницам',суббота:'По субботам',воскресенье:'По воскресеньям',понедельник:'По понедельникам'}[day]
+      const at=texts.findIndex(row=>row[1].toLowerCase().startsWith(place+' открыт'))
+      return texts[at+1]?.[1].startsWith(often)?`Строки ${at+1} и ${at+2}`:'исключение не рядом'
+    }],
+    [/лучшей записи о рейсе (К-\d)/,flight=>Math.max(...cells.filter(row=>row[1]===flight).map(row=>number(row[2])+number(row[3])))],
+    [/(Какой вывод она подтверждает)/,()=>{
+      const line=board.textContent,clock=(time,minus)=>{const [h,m]=time.split(':').map(Number),all=h*60+m-minus;return Math.floor(all/60)+':'+String(all%60).padStart(2,'0')}
+      const facts=[[/Вход на маяк до (\d+):00/,hour=>`В ${hour}:30 на маяк уже не пустят`],[/Детям до (\d) лет/,age=>age>3&&'Трёхлетнему ребёнку билет не нужен'],[/не тяжелее (\d+) кг/,limit=>`Чемодан в ${Number(limit)+5} кг не примут`],
+        [/По средам/,()=>'В среду билет обойдётся дешевле'],[/(К-\d) отходит в (\S+), посадку закрывают за (\d+) минут/,(flight,start,early)=>`После ${clock(start,early)} на ${flight} не сесть`]]
+      const [match,follows]=facts.map(([pattern,follows])=>[pattern.exec(line),follows]).find(([match])=>match)
+      return only(options.filter(option=>option===follows(...match.slice(1))))
+    }],
+    [/(Чем закончилось дело)/,()=>{
+      const reply=texts[2][1],done=/создана|выпущен|ваш$/.test(reply)
+      return reply.startsWith('Связь прервалась')?'Пока неизвестно':only(options.filter(option=>option!=='Пока неизвестно'&&/ не /.test(option)!==done))
+    }],
+    [/Какая из них (инструкция|описывает только эту поездку)/,asked=>only(options.filter(line=>/^(Если|Перед|Отвечай|Цену|При) /.test(line)===(asked==='инструкция')))],
+    [/известно только одно: (.+?)\. .+сработает (первым|вторым|третьим)/,(known,which)=>{
+      let have=known.replace(/ия$/,'ию'),tool
+      for(let step=0;step<=['первым','вторым','третьим'].indexOf(which);step++)[tool,,have]=cells.find(row=>row[1]===have)
+      return tool
+    }],
+    [/Вызов «(.+?)» можно начать только после вызова «(.+?)»\. «(.+?)» ни от кого/,(then,first,free)=>{
+      const time=name=>shares.find(row=>row[0]===name)[1]
+      return Math.max(time(free),time(first)+time(then))
+    }],
+    [/не дороже (\d+) монет.+(Какой вариант)/,limit=>only(cells.filter(([,day,sky,price])=>['суббота','воскресенье'].includes(day)&&sky!=='дождь'&&number(price)<=limit).map(row=>'Вариант '+row[0]))],
+    [/(Сколько монет останется)/,()=>{
+      const say=label=>texts.find(row=>row[0]===label)[1],price=label=>Number(/\d+/.exec(say(label)))
+      const [,people,budget]=/Нас (\S+), на всю поездку есть (\d+)/.exec(say('Ты'))
+      return budget-(price('Расписание на сегодня')+price('Маяк, тариф этого года'))*{двое:2,трое:3,четверо:4}[people]
+    }],
+    [/(Перед записью Луми ещё раз сверил)/,()=>cells.slice(1).every(row=>row[1]===row[2])?'Создать запись':'Снова спросить человека'],
+    [/(Что модели придётся додумать)/,()=>{
+      const line=board.textContent
+      return only([['Кому писать',/Напиши (?!приглашение)/],['Куда зовут',/приглашение (на|в) /],['Когда начало',/\d+:00/],['Где встреча',/встречаемся/i]].filter(([,told])=>!told.test(line)).map(row=>row[0]))
+    }],
+    [/Как он подпишет «(\S+), (\S+), (\d)»/,(...thing)=>{
+      // The pattern of an example: its words and number become slots, and the case of the word is kept.
+      const learned=texts.map(([plain,label])=>{
+        const [name,colour,digit]=plain.split(', '),loud=label.includes(name.toUpperCase())
+        return JSON.stringify([loud,label.replace(loud?name.toUpperCase():name,'<name>').replace(colour,'<colour>').replace(digit,'<digit>')])
+      })
+      const [loud,shape]=JSON.parse(learned[0])
+      return learned[0]===learned[1]?shape.replace('<name>',loud?thing[0].toUpperCase():thing[0]).replace('<colour>',thing[1]).replace('<digit>',thing[2]):'примеры не похожи'
+    }],
+    [/(В скольких строках будет «не указано»)/,()=>{
+      const told={день:/Пройдёт в/,время:/Начало в/,место:/Сцена/,цена:/Билет стоит/,длительность:/Идёт/,возраст:/Пускают с/},[[,notice],[,card]]=texts
+      return card.toLowerCase().split(', ').filter(field=>!told[field].test(notice)).length
+    }],
+    [/(Какое замечание написать)/,()=>{
+      const [day,time,place]=texts[0][1].toLowerCase().split(', '),reply=texts[1][1]
+      const wrong=[['День: '+day,day.replace(/а$/,'у')],['Время: '+time,time],['Место: '+place,place]].filter(([,words])=>!reply.includes(words)).map(row=>row[0]+'. Остальное оставь')
+      return only(wrong)
+    }],
+    [/(Сколько деталей заменить пометками)/,()=>texts.filter(row=>/^(Фамилия|Живу на|Телефон|Код из СМС|Родилась) /.test(row[1])).length],
+    [/^Помощник только (.+?)\. .+Какие права/,job=>only(options.filter(option=>option==={'узнаёт время катеров':'Читать расписание','напоминает о встречах':'Читать календарь','подсказывает погоду':'Читать прогноз','ищет письма из порта':'Читать почту'}[job]))],
+    [/(Как проверить его надёжнее всего)/,()=>only(options.filter(option=>/прежний номер|приложение .+ самому|с её сайта|других источниках/.test(option)))],
+    [/чат может (.+?)\. Остальное делай сам\. Аня попросила чат (.+?)\. Что нарушило/,(allowed,used)=>{
+      const [can,did]=[allowed,used].map(list=>list.split(/, | и /)),bad=only(did.filter(deed=>!can.includes(deed)))
+      return bad[0].toUpperCase()+bad.slice(1)
+    }],
+    [/мест для пассажиров (\d+), путь до острова в одну сторону (\d+) минут\. Пассажиров на берегу (\d+)/,(seats,minutes,people)=>{
+      let time=0
+      for(let left=people-seats;left>0;left-=seats)time+=2*minutes
+      return time+Number(minutes)
+    }],
+    [/в ширину: (\d+)\..+после обрезки занимает (половину|треть|четверть)/,(all,share)=>all/{половину:2,треть:3,четверть:4}[share]],
+    [/«…\u2060надцать (\S+)»/,word=>{
+      const minutes={десять:10,двадцать:20,тридцать:30,сорок:40,пятьдесят:50}[word]
+      const fits=listed.map(row=>row[1]).filter(time=>{const [h,m]=time.split(':').map(Number);return h>10&&h<20&&m===minutes})
+      return fits.length===1?fits[0]:'Нужно переспросить'
+    }],
+    [/Нужно не меньше (\d+) верных/,need=>{
+      const [best,next]=cells.slice(1).filter(row=>number(row[1])>=need).sort((a,b)=>a[2]-b[2])
+      return best[2]===next?.[2]?'две одинаковые цены':'Модель '+best[0]
+    }]
   ]
   const fits=kinds.map(([pattern,find])=>[pattern.exec(text+' '+ask),find]).filter(([match])=>match)
   return fits.length===1?fits[0][1](...fits[0][0].slice(1)):'неизвестное задание'
