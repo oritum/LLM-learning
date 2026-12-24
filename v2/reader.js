@@ -60,7 +60,8 @@ const reader=(()=>{
   // with the sections that answer them. Leave out topics the book does not cover.
   const aliases=[
     ['ai',['intro/1','agent/1']],
-    ['chatgpt gpt чат бот чатбот language model',['intro/1']],
+    ['chatgpt gpt чат бот чатбот',['intro/3']],
+    ['language model',['intro/1']],
     ['context',['words/2','generation/4']],
     ['промпт prompt instruction',['words/2','generation/4','agent/2']],
     ['token',['tokens/2']],
@@ -77,11 +78,13 @@ const reader=(()=>{
     ['инференс',['generation/1','training/5']],
     ['temperature сэмпл',['generation/3']],
     ['window',['generation/4']],
-    ['hallucination',['errors/1']],
+    ['knowledge cutoff',['training/4']],
+    ['hallucination bias стереотип',['errors/1']],
+    ['sycophancy',['errors/4']],
     ['search retriev извлечен',['library/1','library/3']],
     ['hybrid keyword',['library/3']],
     ['безопасн security',['library/3','agent/1','trip/3']],
-    ['agent tool function calling api',['agent/1']],
+    ['agent tool function calling api протокол',['agent/1']],
     ['memory state',['agent/2']],
     ['orchestrat',['agent/3']]
   ].map(([names,places])=>[names.split(' '),places])
@@ -209,11 +212,19 @@ const reader=(()=>{
           ${p.body.map(item=>typeof item==='string'?`<p>${item}</p>`:figure(item)).join('')}
           <a class="book-try" href="${route(key,i)}">${icon('spark',17)}<span>Опыт ${i+1} · ${scenes[key][i][0]}</span>${icon('arrow',16)}</a>
         </section>`).join('')}
+        <section class="book-short">
+          <h2>Коротко</h2>
+          <ul>${ch.parts.map(p=>`<li>${p.intro}</li>`).join('')}</ul>
+        </section>
         <div class="book-recall">
           <h2>Проверь себя</h2>
           <p>${ch.check[0]}</p>
           <details><summary>Сверить ответ</summary><p>${ch.check[1]}</p></details>
         </div>
+        <section class="book-chat">
+          <h2>${icon('chat',22)}Попробуй в своём чате</h2>
+          ${ch.chat.map(item=>typeof item==='string'?`<p>${item}</p>`:`<blockquote>${item.request}</blockquote>`).join('')}
+        </section>
         <div class="book-references"><h2>Источники к главе</h2>${ch.refs.map(ref=>{
           const [name,url]=readingSources[ref]
           return `<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${icon('up',14)}</a>`

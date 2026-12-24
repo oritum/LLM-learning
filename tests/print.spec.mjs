@@ -1,7 +1,7 @@
 // A printed chapter: text, figures, the answer and source addresses, without menus and buttons.
-import {test,expect,PROGRESS} from './setup.mjs'
+import {test,expect,visit,islands,PROGRESS} from './setup.mjs'
 
-const onPaper=['.book-page h1','.book-lead','.book-table table','.book-chain .icon','.book-recall details p','.book-references a']
+const onPaper=['.book-page h1','.book-lead','.book-table table','.book-chain .icon','.book-short li','.book-recall details p','.book-chat blockquote','.book-references a']
 const onScreenOnly=['header','.skip','.book-strip','.book-outline','.book-sections','.book-try','.book-pager','.book-preview']
 
 for(const [name,dark] of [['светлой',false],['тёмной',true]])test.describe(`из ${name} темы`,()=>{
@@ -25,4 +25,13 @@ test('таблицы не выделяют цветом неудачный ре�
   await page.goto('#theory/training')
   const colors=await page.locator('.book-table tbody td').evaluateAll(cells=>[...new Set(cells.map(cell=>getComputedStyle(cell).color))])
   expect(colors).toHaveLength(1)
+})
+
+test('в конце каждой главы есть выводы ко всем разделам и проба для чата',async({page})=>{
+  await page.goto('#theory')
+  for(const key of islands){
+    await visit(page,'#theory/'+key)
+    await expect.soft(page.locator('.book-short li'),key).toHaveCount(await page.locator('.book-part').count())
+    await expect.soft(page.locator('.book-chat blockquote').first(),key).toBeVisible()
+  }
 })
