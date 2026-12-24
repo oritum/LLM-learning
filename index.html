@@ -6,6 +6,20 @@
   <title>Собери свой ИИ · LLM Lab</title>
   <meta name="description" content="Как работают большие языковые модели и ИИ-агенты. Читай 12 глав учебника и проверяй идеи на опытах с Луми. Разбери текст на токены, обучи маленькую сеть и собери агента для путешествия.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <script>
+    // Set the theme before the styles load, so a dark page never starts white.
+    // Keep the choice in step with restore() in v2/app.js.
+    {
+      let dark=null
+      try{
+        const old=localStorage.getItem('llmlab.theme')
+        if(old)dark=old==='dark'
+        const saved=JSON.parse(localStorage.getItem('llmlab.progress.2'))?.dark
+        if(typeof saved==='boolean')dark=saved
+      }catch{}
+      document.documentElement.dataset.theme=(dark??matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'
+    }
+  </script>
   <link rel="stylesheet" href="v2/styles.css">
   <link rel="stylesheet" href="v2/voyage.css">
   <link rel="stylesheet" href="v2/language.css">

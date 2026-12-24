@@ -1,0 +1,15 @@
+{
+  "name": "llm-lab",
+  "private": true,
+  "description": "Автотесты LLM Lab. Самому порталу установка не нужна.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "axe-core": "^4.14.1"
+  }
+}

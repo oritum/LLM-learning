@@ -24,8 +24,8 @@ const readingSources={
 }
 
 const theory=(()=>{
-  // One part per mission, in the same order as scenes. The short introduction is
-  // shown before the experiment. The chapter itself can be read independently.
+  // One part per mission, in the same order as scenes. The short summary is
+  // shown once the experiment is passed. The chapter itself can be read independently.
   const part=(heading,intro,...body)=>({heading,intro,body})
   const chain=(caption,...items)=>({kind:'chain',caption,items})
   const table=(caption,...rows)=>({kind:'table',caption,rows})
