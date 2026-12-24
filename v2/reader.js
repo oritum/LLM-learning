@@ -39,7 +39,7 @@ const reader=(()=>{
     const part=lesson.parts[n-1]
     const href=chapter(key,n)+returnPath(key,step,level)
     return `<div class="lesson-note">
-      <a href="${href}" aria-label="Теория к опыту. ${part.heading}">${icon('book',17)}${basic?'Теория к опыту':'Теория · '+part.heading}${icon('chevron',14)}</a>
+      <a href="${href}"${basic?` aria-label="Теория к опыту. ${part.heading}"`:''}>${icon('book',17)}${basic?'Теория к опыту':'Теория · '+part.heading}${icon('chevron',14)}</a>
     </div>`
   }
 

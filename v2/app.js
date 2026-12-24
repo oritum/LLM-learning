@@ -184,6 +184,7 @@ function drawMap(){
   const next=current?suggested:route(first,nextMissing(first)??0)
   const started=keys.some(k=>Object.keys(state[k].trials).length||state[k].done.length)
   const label=!current?`Открыть · ${worlds[first].label}`:countSkills()===keys.length?'Попробовать умения':started?'Продолжить путь':'Начать приключение'
+  const greeting=countSkills()===keys.length?'Я готов! Проверим?':started?'Продолжим?':'Привет! Я Луми'
   const chooser=`<div class="regions" aria-label="Части карты" role="navigation">
     ${atlas.map(([name,desc,members],i)=>`<a href="#map/${i+1}" ${i===page?'aria-current="page"':''}>
       <span>${members.every(complete)?icon('check',15):String(i+1).padStart(2,'0')}</span>
@@ -202,8 +203,8 @@ function drawMap(){
           <a class="secondary read-start" href="${reader.resume()}">${icon('book',19)}Читать теорию</a>
         </div>
       </div>
-      <button class="greeting" aria-label="Познакомиться с Луми">
-        <span class="bubble">${countSkills()===keys.length?'Я готов! Проверим?':started?'Продолжим?':'Привет! Я Луми'}</span>
+      <button class="greeting" aria-label="Познакомиться с Луми. ${greeting}">
+        <span class="bubble">${greeting}</span>
         ${lumi(countSkills()?'happy':'smile',countSkills())}
         <span class="glint a"></span><span class="glint b"></span><span class="glint c"></span>
       </button>
@@ -280,7 +281,8 @@ function drawSources(){
     ?route(key,+num-1,level):null
   const refs=Object.values(readingSources)
   main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы на английском пригодятся для более глубокого изучения.')}
-    <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div></div>`
+    <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div>
+    <p class="small">Курс можно использовать и изменять, указав автора: Oleg&nbsp;Ritum. Тексты, задания и рисунки доступны по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a>, код — по лицензии <a href="https://github.com/oritum/LLM-learning/blob/main/LICENSE-CODE" target="_blank" rel="noopener noreferrer">MIT</a>. <a href="https://github.com/oritum/LLM-learning#лицензия" target="_blank" rel="noopener noreferrer">Как указать автора</a></p></div>`
 }
 
 
