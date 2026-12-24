@@ -103,6 +103,10 @@
 .check-table thead{color:var(--soft);font-size:13px}
 .check-table tbody :is(th,td){border-top:1px solid var(--line)}
 .check-table tbody th{text-align:left;font-weight:570;color:var(--text)}
+.board .check-notes{display:grid;gap:6px;width:min(100%,520px);margin:auto}
+.board .check-notes li{display:grid;gap:1px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);text-align:left}
+.check-notes small{color:var(--soft);font-size:13px}
+.board .check-chat li{display:flex;align-items:baseline;gap:12px}
 .check-plot{width:240px;margin:auto}
 .check-plot .lng-grid b{font-size:21px;color:var(--ink)}
 .lng-tile.check-now{box-shadow:0 0 0 2px var(--accent)}
