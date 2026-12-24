@@ -23,7 +23,8 @@ const glyphs = {
   text:'M5 5V3h14v2m-7-2v18m-4 0h8',chat:'M8 17 3 21v-5q-1-2-1-5c0-5 4-8 10-8s10 3 10 8-4 8-10 8q-2 0-4-2ZM8 10h.1m4 0h.1m4 0h.1',
   ship:'M2 11 12 7l10 4-4 7H6ZM7 9V4h10v5m-5-2v10M2 21h20',
   pen:'M3.5 20.5 5 15 16.5 3.5l4 4L9 19ZM13.5 6.5l4 4',
-  shield:'M12 2.8l7.5 2.8v6q0 7-7.5 9.9-7.5-2.9-7.5-9.9v-6ZM8.4 12l2.6 2.6 4.7-5.2'
+  shield:'M12 2.8l7.5 2.8v6q0 7-7.5 9.9-7.5-2.9-7.5-9.9v-6ZM8.4 12l2.6 2.6 4.7-5.2',
+  eye:'M1.8 12Q6.2 5 12 5t10.2 7Q17.8 19 12 19T1.8 12ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0'
 }
 function icon(name,size=20){
   return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[name]}"/></svg>`
@@ -158,6 +159,11 @@ function landmark(kind,p){
       <path d="M174 34l-65 86h65Z" fill="${p('pearl')}"/><path d="M188 54l56 66h-56Z" fill="${p('sun')}"/>
       <path d="m100 128 161 1-36 35q-44 15-100-2Z" fill="${p('purple')}"/><path d="M99 129h162" stroke="#ffbf53" stroke-width="9" stroke-linecap="round"/>
       <path d="M95 170q11 11 23 0t23 0 23 0m49 2q11 10 22 0t23 0" stroke="white" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    case 'senses':return stars+base+`<g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M88 98Q128 44 178 44t90 54q-40 54-90 54T88 98Z" fill="#3f4290"/>
+      <path d="M100 98Q136 56 178 56t78 42q-36 42-78 42t-78-42Z" fill="${p('pearl')}"/>
+      <circle cx="178" cy="98" r="37" fill="${p('sky')}"/><circle cx="178" cy="98" r="19" fill="#26305f"/><circle cx="190" cy="86" r="8" fill="#fff"/>
+      <path d="M118 52 106 34m40 4-6-20m38 16V12m32 26 6-20m22 34 12-18" stroke="#3f4290" stroke-width="7" fill="none"/></g>`
     case 'safety':return stars+base+`<g stroke-linejoin="round">
       <path d="M178 20 248 45v43q0 52-70 82-70-30-70-82V45Z" fill="#3f4290"/>
       <path d="M178 30 239 52v36q0 45-61 72-61-27-61-72V52Z" fill="${p('orange')}" stroke="#fff" stroke-width="3"/>
@@ -173,7 +179,7 @@ function landmark(kind,p){
   }
 }
 function island(kind){
-  const n=['words','attention','training','agent','safety'].includes(kind)?1:['beacon','tokens','errors','trip'].includes(kind)?2:0
+  const n=['words','attention','training','agent','safety'].includes(kind)?1:['beacon','tokens','errors','trip','senses'].includes(kind)?2:0
   const prefix='a'+artId++
   const p=k=>'url(#'+prefix+k+')', g=(k,c,a)=>gradient(prefix+k,c,a)
   const hue=[['#bded83','#6ad594','#389889'],['#f1c1ff','#bb98f6','#7966b4'],['#ffe99e','#ffbf6d','#e48350']][n]

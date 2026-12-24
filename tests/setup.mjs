@@ -10,7 +10,7 @@ export {expect}
 export const root=fileURLToPath(new URL('../',import.meta.url))
 export const PROGRESS='llmlab.progress.2'
 // In map order. screens.spec.mjs compares the list with the app, so a new island cannot be missed.
-export const islands=['intro','words','tokens','vectors','beacon','attention','training','generation','errors','library','agent','trip','ask','safety']
+export const islands=['intro','words','tokens','vectors','beacon','attention','training','generation','errors','library','agent','trip','ask','safety','senses']
 
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'}
 function serve(){
