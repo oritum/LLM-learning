@@ -45,7 +45,7 @@ const isRecord=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)
 function fresh(){
   // While dark is null the page follows the system theme. The theme button sets true or false.
   const result={last:'intro',dark:null,bonus:{}}
-  for(const key of keys)result[key]={at:0,done:[],trials:{},inside:{},practice:{}}
+  for(const key of keys)result[key]={at:0,done:[],trials:{},inside:{},practice:{},check:{}}
   return result
 }
 function restore(){
@@ -63,7 +63,7 @@ function restore(){
     if(step(obj.at))s[key].at=obj.at
     if(key==='beacon'&&obj.tuned)s[key].tuned=validPair(obj.tuned,[-1,1])
     if(Array.isArray(obj.done))s[key].done=[...new Set(obj.done.filter(step))]
-    for(const prop of ['inside','practice','trials'])if(isRecord(obj[prop]))s[key][prop]=obj[prop]
+    for(const prop of ['inside','practice','trials','check'])if(isRecord(obj[prop]))s[key][prop]=obj[prop]
   }
   return s
 }
@@ -93,7 +93,11 @@ function sync(){
     const {key,step,level}=opened
     next[key].at=step
     if(level==='basic')next[key].trials[step]=state[key].trials[step]
-    else next[key][level]=state[key][level]
+    else{
+      // Every tab has its own answers, but the best result is shared, like passed experiments.
+      if(level==='check')state[key].check.best=next[key].check.best
+      next[key][level]=state[key][level]
+    }
   }
   for(const k of keys){
     delete state[k].tuned
@@ -107,6 +111,8 @@ function sync(){
 }
 const complete=k=>state[k].done.length===worlds[k].steps
 const countSkills=()=>keys.filter(complete).length
+// The best result of the check after an island, or null before the first one.
+const checked=k=>checks.has(k)&&Number.isInteger(state[k].check.best)?`${state[k].check.best}/${checks.size}`:null
 const nextMissing=k=>Array.from({length:worlds[k].steps},(_,i)=>i).find(i=>!state[k].done.includes(i))
 const route=(k,step=state[k].at,level='basic')=>`#${k}/${step+1}${level==='basic'?'':'/'+level}`
 function nextRoute(){
@@ -165,7 +171,7 @@ function legacySummary(){
 }
 function progress(){
   popup('Мой прогресс',`<p>У Луми ${countSkills()} из ${keys.length} умений. Возвращайся к любому опыту.</p>
-    <div class="menu-list progress-menu">${keys.map(k=>`<a href="${route(k,nextMissing(k)??0)}">${icon(complete(k)?'check':worlds[k].icon)}${worlds[k].label} · ${worlds[k].name}<small>${state[k].done.length}/${worlds[k].steps}</small></a>`).join('')}</div>
+    <div class="menu-list progress-menu">${keys.map(k=>`<a href="${route(k,nextMissing(k)??0)}">${icon(complete(k)?'check':worlds[k].icon)}${worlds[k].label} · ${worlds[k].name}<small>${state[k].done.length}/${worlds[k].steps}${checked(k)?' · проверка '+checked(k):''}</small></a>`).join('')}</div>
     ${legacySummary()}<button id="erase" class="inline">${icon('reset',15)} Сбросить приключение</button>`)
   dialog.querySelector('#erase').onclick=()=>{
     popup('Начать заново?',`<p>Удалятся опыты, умения и открытия Луми. Закладка в учебнике, тема и данные первой версии сохранятся.</p>
@@ -230,7 +236,7 @@ function drawMap(){
         return `<a class="destination ${k}" href="${route(k,complete(k)?0:state[k].done.includes(state[k].at)?nextMissing(k):state[k].at)}">
           ${island(k)}
           <span class="placard"><span class="medallion">${icon(earned?'check':w.icon,22)}</span>
-            <span><small>${w.label}${earned?' · Пройдено':part?' · '+part+'/'+w.steps:''}</small><strong>${w.name}</strong></span>
+            <span><small>${w.label}${earned?checked(k)?' · Проверено '+checked(k):' · Пройдено':part?' · '+part+'/'+w.steps:''}</small><strong>${w.name}</strong></span>
             ${icon('chevron',17)}</span>
           </a>`
       }).join('')}
@@ -313,7 +319,7 @@ function drawWorld(key,step,level){
     <div class="levels" aria-label="Глубина изучения" role="group">${Object.entries(depths).map(([id,[g,t]])=>`<a href="${route(key,step,id)}"${level===id?' aria-current="page"':''}>${icon(g,17)}${t}</a>`).join('')}</div>
     <section class="station">
       ${advanced?'':`<div class="step-top"><span>Опыт ${step+1} из ${w.steps}</span>
-        <div class="steps">${scenes[key].map(([title],i)=>`<a href="${route(key,i)}" aria-label="Опыт ${i+1}. ${title}${s.done.includes(i)?'. Пройден':''}" title="${title}" ${i===step?'aria-current="step"':''} class="${s.done.includes(i)?'passed':''}"></a>`).join('')}</div>
+        <div class="steps">${scenes[key].map(([title],i)=>`<a href="${route(key,i)}" aria-label="Опыт ${i+1}. ${title}${s.done.includes(i)?'. Пройден':''}" title="${title}" ${i===step?'aria-current="step"':''} class="${s.done.includes(i)?'passed':''}"></a>`).join('')}${checks.has(key)?`<a href="#${key}/check" class="step-check" aria-label="Проверь себя" title="Проверь себя">${icon('target',18)}</a>`:''}</div>
         <button class="hint" aria-expanded="false" aria-controls="clue">${icon('bulb',17)} Подсказка</button></div>
         <div class="hint-text" id="clue" hidden></div>
         <h1>${mission[0]}</h1>`}
@@ -352,11 +358,12 @@ function drawWorld(key,step,level){
   function nav(){
     const last=step===w.steps-1
     const missed=nextMissing(key)
-    const next=last?(missed==null||missed===step?'#map':route(key,missed)):route(key,step+1)
+    const test=last&&missed==null&&checks.has(key)
+    const next=test?`#${key}/check`:last?(missed==null||missed===step?'#map':route(key,missed)):route(key,step+1)
     const earned=s.done.includes(step)
     // The summary gives the answer away, so it waits until the experiment is passed.
     main.querySelector('.lesson-after').hidden=!earned
-    const label=last?next==='#map'?'К карте':'К пропущенному опыту':earned?'Дальше':'Пропустить'
+    const label=test?'Проверить себя':last?next==='#map'?'К карте':'К пропущенному опыту':earned?'Дальше':'Пропустить'
     footer.innerHTML=`<a class="inline" href="${step===0?'#map':route(key,step-1)}">${icon('back',16)}${step===0?'Карта':'Назад'}</a>
       ${earned?'<span class="saved">'+icon('check',16)+' Опыт пройден</span>':''}
       <a class="${earned?'primary':'secondary'} advance" href="${next}">${label} ${icon('arrow',17)}</a>`
@@ -409,8 +416,13 @@ function render(){
   let title='Собери свой ИИ'
   if(isWorld){
     title=worlds[k].name
-    const step=Number.isInteger(+num)&&+num>=1&&+num<=worlds[k].steps?+num-1:state[k].at
-    drawWorld(k,step,Object.hasOwn(depths,depth)?depth:'basic')
+    if(num==='check'&&checks.has(k)){
+      title='Проверь себя · '+title
+      drawCheck(k)
+    }else{
+      const step=Number.isInteger(+num)&&+num>=1&&+num<=worlds[k].steps?+num-1:state[k].at
+      drawWorld(k,step,Object.hasOwn(depths,depth)?depth:'basic')
+    }
   }else if(isPage){
     title=special[k][0]
     refresh=special[k][1]

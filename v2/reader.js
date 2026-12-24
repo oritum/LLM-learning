@@ -29,6 +29,7 @@ const reader=(()=>{
     const [key,n,level='basic']=path.split('/')
     if(key==='theory')return '#theory'+origin(query).suffix
     if(!keys.includes(key))return '#theory'
+    if(n==='check'&&checks.has(key))return '#theory'+returnPath(key,0,'check')
     const step=validPart(key,Number(n))?Number(n)-1:state[key].at
     return '#theory'+returnPath(key,step,Object.hasOwn(depths,level)?level:'basic')
   }
@@ -46,11 +47,12 @@ const reader=(()=>{
   // Reconstruct a known course route instead of accepting an arbitrary return URL.
   function origin(query){
     const [key,n,level]=new URLSearchParams(query).get('from')?.split('.')||[]
-    if(!validPart(key,Number(n))||!Object.hasOwn(depths,level))return {suffix:'',back:''}
-    const href=route(key,Number(n)-1,level)
+    const check=level==='check'&&checks.has(key)
+    if(!validPart(key,Number(n))||!check&&!Object.hasOwn(depths,level))return {suffix:'',back:''}
+    const href=check?`#${key}/check`:route(key,Number(n)-1,level)
     return {
       suffix:returnPath(key,Number(n)-1,level),
-      back:`<a class="inline book-back" href="${href}">${icon('back',16)}Вернуться к опыту</a>`
+      back:`<a class="inline book-back" href="${href}">${icon('back',16)}Вернуться к ${check?'заданиям':'опыту'}</a>`
     }
   }
 
@@ -248,6 +250,7 @@ const reader=(()=>{
           <h2>Проверь себя</h2>
           <p>${ch.check[0]}</p>
           <details><summary>Сверить ответ</summary><p>${ch.check[1]}</p></details>
+          ${checks.has(key)?`<a class="book-try" href="#${key}/check">${icon('target',17)}<span>Три задания с новыми числами</span>${icon('arrow',16)}</a>`:''}
         </div>
         <section class="book-chat">
           <h2>${icon('chat',22)}Попробуй в своём чате</h2>
