@@ -21,7 +21,8 @@ const glyphs = {
   target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5 0h.1',
   network:'M6 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0m0 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0m16-7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 6l10 5m0 2L6 18',
   text:'M5 5V3h14v2m-7-2v18m-4 0h8',chat:'M8 17 3 21v-5q-1-2-1-5c0-5 4-8 10-8s10 3 10 8-4 8-10 8q-2 0-4-2ZM8 10h.1m4 0h.1m4 0h.1',
-  ship:'M2 11 12 7l10 4-4 7H6ZM7 9V4h10v5m-5-2v10M2 21h20'
+  ship:'M2 11 12 7l10 4-4 7H6ZM7 9V4h10v5m-5-2v10M2 21h20',
+  pen:'M3.5 20.5 5 15 16.5 3.5l4 4L9 19ZM13.5 6.5l4 4'
 }
 function icon(name,size=20){
   return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[name]}"/></svg>`
@@ -156,6 +157,13 @@ function landmark(kind,p){
       <path d="M174 34l-65 86h65Z" fill="${p('pearl')}"/><path d="M188 54l56 66h-56Z" fill="${p('sun')}"/>
       <path d="m100 128 161 1-36 35q-44 15-100-2Z" fill="${p('purple')}"/><path d="M99 129h162" stroke="#ffbf53" stroke-width="9" stroke-linecap="round"/>
       <path d="M95 170q11 11 23 0t23 0 23 0m49 2q11 10 22 0t23 0" stroke="white" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    case 'ask':return stars+base+`<g transform="rotate(-5 178 100)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M106 84 178 32 250 84v64H106Z" fill="#3f4290"/>
+      <rect x="124" y="26" width="108" height="98" rx="10" fill="${p('page')}"/>
+      ${[[46,52],[65,38],[84,46]].map(([y,w])=>`<path d="m136 ${y} 5 6 10-12" stroke="#22a37c" stroke-width="5" fill="none"/><path d="M163 ${y+1}h${w}" stroke="#c79a86" stroke-width="6"/>`).join('')}
+      <path d="M106 84 178 130 250 84v62q0 12-12 12H118q-12 0-12-12Z" fill="${p('sky')}"/>
+      <path d="m112 152 50-32m82 32-50-32" stroke="#fff" stroke-width="4" fill="none" opacity=".55"/>
+      <circle cx="178" cy="130" r="15" fill="${p('orange')}" stroke="#fff" stroke-width="3"/>${sparkle(178,130,9)}</g>`
   }
 }
 function island(kind){

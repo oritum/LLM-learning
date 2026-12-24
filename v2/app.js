@@ -6,7 +6,8 @@ const atlas=[
   ['Язык','Пролог и миры 1–2',['intro','words','tokens']],
   ['Нейросети','Миры 3–5',['vectors','beacon','attention']],
   ['Ответы','Миры 6–8',['training','generation','errors']],
-  ['Агенты','Миры 9–10 и финал',['library','agent','trip']]
+  ['Агенты','Миры 9–10 и финал',['library','agent','trip']],
+  ['ИИ в\u00a0жизни','Мир 11',['ask']]
 ]
 const keys=atlas.flatMap(group=>group[2])
 const worlds={
@@ -21,10 +22,13 @@ const worlds={
   errors:{name:'Почему ИИ ошибается',icon:'lens',skill:'Диагностика',use:'Проверяю причину ошибки на другом примере.'},
   library:{name:'Внешние знания',icon:'book',skill:'Ответ по документу',use:'Нахожу правило и проверяю основание ответа.'},
   agent:{name:'От модели к агенту',icon:'bot',skill:'Работа с инструментами',use:'Вызываю инструменты и проверяю результат.'},
-  trip:{name:'Путешествие с Луми',icon:'ship',skill:'Согласование плана',use:'Учитываю ограничения и прошу разрешение на запись.'}
+  trip:{name:'Путешествие с Луми',icon:'ship',skill:'Согласование плана',use:'Учитываю ограничения и прошу разрешение на запись.'},
+  ask:{name:'Как просить ИИ',icon:'pen',skill:'Ясная просьба',use:'Проверяю просьбу на нескольких разных сообщениях.'}
 }
-keys.forEach((k,i)=>{
-  worlds[k].label=i===0?'Пролог':k==='trip'?'Финал':`Мир ${i}`
+// The numbers skip the prologue and the finale.
+const numbered=keys.filter(k=>!['intro','trip'].includes(k))
+keys.forEach(k=>{
+  worlds[k].label=k==='intro'?'Пролог':k==='trip'?'Финал':`Мир ${numbered.indexOf(k)+1}`
   worlds[k].steps=scenes[k].length
 })
 const depths={basic:['book','Понять'],inside:['lens','Заглянуть внутрь'],practice:['bag','Применить на практике']}
@@ -210,7 +214,7 @@ function drawMap(){
       </button>
     </div>
     ${chooser}
-    <section class="archipelago" aria-label="Карта приключения">
+    <section class="archipelago${group.length<3?' few':''}" aria-label="Карта приключения">
       <svg class="trail wide" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
         <path d="M166 181C375 180 376 311 585 96S806 180 1040 149"/>
         <path d="M166 181C375 180 376 311 585 96S806 180 1040 149"/>
@@ -250,7 +254,8 @@ const discoveries=[
   ['errors','Последний пассажир','Ты проверил границу вместимости лодки.','Подбери минимум лодок для 13 и для 12 пассажиров.','errors',3],
   ['library','Без догадки','Ты отделил известный факт от догадки.','Найди место хранения для К-3 и проверь, что известно о К-9.','library',3],
   ['agent','Запасной путь','Ты восстановил пропущенный шаг после отказа.','Проверь, что случится при отключении календаря, и исправь маршрут.','agent',3],
-  ['trip','План Б','Ты справился с переносом поездки после изменения прогноза.','Проверь запасной маршрут после смены погоды.','trip',2]
+  ['trip','План Б','Ты справился с переносом поездки после изменения прогноза.','Проверь запасной маршрут после смены погоды.','trip',2],
+  ['ask','Два точных замечания','Ты исправил ответ всего двумя замечаниями.','Доведи приглашение до нужного вида двумя замечаниями.','ask',3]
 ].sort((a,b)=>keys.indexOf(a[4])-keys.indexOf(b[4]))
 function titleRow(title,description){
   return `<a class="inline" href="#map">${icon('back',17)}Карта</a><h1>${title}</h1><p>${description}</p>`
@@ -280,7 +285,7 @@ function drawSources(){
   const back=keys.includes(key)&&Number.isInteger(+num)&&+num>0&&+num<=worlds[key].steps&&Object.hasOwn(depths,level)
     ?route(key,+num-1,level):null
   const refs=Object.values(readingSources)
-  main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы на английском пригодятся для более глубокого изучения.')}
+  main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы, в основном на английском, пригодятся для более глубокого изучения.')}
     <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div>
     <p class="small">Курс можно использовать и изменять, указав автора: Oleg&nbsp;Ritum. Тексты, задания и рисунки доступны по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a>, код&nbsp;— по лицензии <a href="https://github.com/oritum/LLM-learning/blob/main/LICENSE-CODE" target="_blank" rel="noopener noreferrer">MIT</a>. <a href="https://github.com/oritum/LLM-learning#лицензия" target="_blank" rel="noopener noreferrer">Как указать автора</a></p></div>`
 }
