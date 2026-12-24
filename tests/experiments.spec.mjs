@@ -5,7 +5,8 @@ import {test,expect,islands} from './setup.mjs'
 
 const solutions={
   'safety/1':'hide0 hide1 hide4 hide5 send next1',
-  'safety/4':'help0 help1 help3 check case1 check case2 help0 help1 help2 help3 check owner1'
+  'safety/4':'help0 help1 help3 check case1 check case2 help0 help1 help2 help3 check owner1',
+  'senses/4':'job11 job22 run boss0'
 }
 
 function play([island,solutions]){

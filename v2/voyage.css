@@ -1,5 +1,5 @@
 .tokens,.errors,.trip,.safety{--hue:var(--amber);--pale:var(--peach)}
-.vectors,.library{--hue:var(--good);--pale:var(--mint)}
+.vectors,.library,.senses{--hue:var(--good);--pale:var(--mint)}
 .attention,.training,.agent{--hue:var(--accent);--pale:var(--tint)}
 .generation,.ask{--hue:var(--blue);--pale:var(--ice)}
 .regions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1010px;width:96%;margin:34px auto 0;gap:5px;padding:5px;background:var(--paper);box-shadow:var(--shadow);border-radius:20px;z-index:2}

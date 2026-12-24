@@ -75,6 +75,11 @@
 .g-bars.safe-bars>div{grid-template-columns:9.6em 1fr 3.2em}
 .rs-trace.safe-rights>div{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .safe-rights>div:not(.rs-miss){background:var(--paper)}
+/* Senses: a photo made of cells, a recording with wind and a harbour to check. */
+.see-photo{display:block;width:min(210px,62%);margin:auto;border-radius:12px}
+.see-wave{display:block;width:min(420px,100%);height:52px;margin:auto;fill:var(--hue)}
+.see-wave .wind{fill:var(--rose);opacity:.55}
+.see-harbour svg{display:block;width:min(500px,100%);margin:auto}
 @media(max-width:650px){
   .rs-line{grid-template-columns:1fr auto;gap:1px 8px;padding:9px 12px}
   .rs-line b{grid-row:2;grid-column:1/-1}
