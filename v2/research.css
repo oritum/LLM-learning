@@ -97,6 +97,15 @@
 .check-ticket{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--soft);font-size:13px}
 .check-ticket b{display:block;font-size:21px;color:var(--ink)}
 .check-split{display:grid;gap:7px;justify-items:center}
+.check-table{width:fit-content;max-width:100%;margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
+.check-table table{border-collapse:collapse;color:var(--ink);font-variant-numeric:tabular-nums}
+.check-table :is(th,td){padding:8px clamp(8px,2.4vw,20px);text-align:center}
+.check-table thead{color:var(--soft);font-size:13px}
+.check-table tbody :is(th,td){border-top:1px solid var(--line)}
+.check-table tbody th{text-align:left;font-weight:570;color:var(--text)}
+.check-plot{width:240px;margin:auto}
+.check-plot .lng-grid b{font-size:21px;color:var(--ink)}
+.lng-tile.check-now{box-shadow:0 0 0 2px var(--accent)}
 .check .choice:disabled{pointer-events:none}
 .check .choice.right{opacity:1;color:var(--good);background:var(--mint);border-color:var(--good);box-shadow:0 2px var(--good)}
 .check .choice.miss{opacity:1;color:var(--rose);background:var(--pink);border-color:var(--rose);box-shadow:0 2px var(--rose)}

@@ -34,7 +34,11 @@ const checks=(()=>{
   }
   const clock=minutes=>Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')
   const listed=items=>items.length<2?String(items[0]):items.slice(0,-1).join(', ')+' и '+items.at(-1)
-  const lines=rows=>`<ul class="check-lines">${rows.map(([text,count])=>`<li><span>${text}</span><b>× ${count}</b></li>`).join('')}</ul>`
+  const capital=text=>text[0].toUpperCase()+text.slice(1)
+  const facts=rows=>`<ul class="check-lines">${rows.map(([name,value])=>`<li><span>${name}</span><b>${value}</b></li>`).join('')}</ul>`
+  const lines=rows=>facts(rows.map(([text,count])=>[text,'× '+count]))
+  const table=(head,rows)=>`<div class="check-table"><table><thead><tr><td></td>${head.map(name=>`<th scope="col">${name}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([name,...cells])=>`<tr><th scope="row">${name}</th>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   // A number up to 20 with the matching form of the word.
   const counted=(n,one,few,many)=>`${n} ${n===1?one:n<5?few:many}`
   const spaced=text=>text.replaceAll('␣',' ')
@@ -173,7 +177,171 @@ const checks=(()=>{
       why:`По словарю А выходит ${counted(a.length,'токен','токена','токенов')}, по словарю Б ${b.length}, а помещается не больше ${limit}. Строка одна, но число токенов зависит от словаря.`}
   }
 
-  const makers={intro:[letters,ticket,fiction],words:[share,context,chain,trust],tokens:[decode,greedy,gap,budget]}
+  // World 3. Two numbers in a fixed order describe a thing and its place on the map.
+  const vector=numbers=>`[${numbers.join(', ')}]`
+  const marks=[...'АБВГ']
+  function plot(across,up,points){
+    const cells=[3,2,1].flatMap(y=>[1,2,3].map(x=>points.findIndex(point=>point[0]===x&&point[1]===y)))
+    return `<div class="lng-plot check-plot" role="img" aria-label="Карта. ${points.map(([x,y],i)=>`${marks[i]}: ${across.toLowerCase()} ${x}, ${up.toLowerCase()} ${y}`).join('. ')}.">
+      <div class="lng-scale lng-y"><b>${up} →</b><span>3</span><span>2</span><span>1</span></div>
+      <div class="lng-grid">${cells.map(i=>`<span>${i<0?'<i></i>':`<b>${marks[i]}</b>`}</span>`).join('')}</div>
+      <div class="lng-scale lng-x"><span>1</span><span>2</span><span>3</span><b>${across} →</b></div></div>`
+  }
+  function locate(r){
+    const [many,one,other,across,up]=r.pick([['Лодки','лодка','другая лодка','Скорость','Размер'],['Маяки','маяк','другой маяк','Высота','Яркость'],['Сорта чая','чай','другой чай','Крепость','Сладость']])
+    const [x,y]=r.pair(1,3),free=[1,2,3].flatMap(a=>[1,2,3].map(b=>[a,b])).filter(point=>![vector([x,y]),vector([y,x])].includes(vector(point)))
+    const points=r.shuffle([[x,y],[y,x],...r.shuffle(free).slice(0,2)]),find=(a,b)=>points.findIndex(point=>vector(point)===vector([a,b]))
+    return {part:1,options:marks,answer:find(x,y),
+      text:`${many} описаны двумя числами: сначала ${across.toLowerCase()}, потом ${up.toLowerCase()}.`,show:plot(across,up,points),ask:`Где на карте ${one} ${vector([x,y])}?`,
+      why:`${across} ${x} — это ${['первый','второй','третий'][x-1]} столбец, ${up.toLowerCase()} ${y} — ${['нижний','средний','верхний'][y-1]} ряд. Там точка ${marks[find(x,y)]}. В точке ${marks[find(y,x)]} те же числа стоят наоборот, и это ${other}.`}
+  }
+  function nearest(r){
+    const [song,...names]=r.shuffle(['Прилив','Шторм','Чайка','Якорь','Парус','Туман','Бриз']).slice(0,4)
+    const any=()=>[r.int(1,5),r.int(1,5)],steps=([a,b])=>a+b,length=([a,b])=>Math.hypot(a,b)
+    let goal,songs,gaps,best,rest
+    // One song wins both by steps and by a straight line, and another one shares a number with the goal.
+    do{
+      goal=any()
+      songs=names.map(any)
+      gaps=songs.map(point=>point.map((n,i)=>Math.abs(n-goal[i])))
+      best=gaps.reduce((a,b)=>steps(b)<steps(a)?b:a)
+      rest=gaps.filter(gap=>gap!==best)
+    }while(!steps(best)||steps(best)>2||!rest.some(gap=>gap.includes(0))||!rest.every(gap=>steps(gap)>steps(best)&&length(gap)>length(best)))
+    const near=names[gaps.indexOf(best)]
+    return {part:2,...options(r,near,names),
+      text:`Песни описаны темпом и громкостью. Луми ищет песню, похожую на «${song}» ${vector(goal)}.`,show:facts(names.map((name,i)=>[`«${name}»`,vector(songs[i])])),ask:'Какая ближе всего?',
+      why:`Отличия по местам: ${names.map((name,i)=>`«${name}» ${gaps[i].join(' и ')}`).join(', ')}. Меньше всего отличается «${near}». Одного совпавшего числа для сходства мало.`}
+  }
+  function differ(r){
+    const names=r.shuffle(['Чайка','Волна','Буря','Мечта','Искра','Заря']).slice(0,3),odd=r.int(0,2),[a,b]=[0,1,2].filter(i=>i!==odd)
+    const speed=r.pair(1,5),seats=r.pair(2,9),[useful,trap,idle]=r.shuffle(['Парус','Каюта','Мотор','Радио','Флаг']),bit=()=>r.int(0,1)
+    // The twins share one value, the third boat has its own.
+    const row=(name,twins,third)=>[name,...names.map((_,i)=>i===odd?third:twins)]
+    const flag=bit(),same=bit(),first=bit()
+    const news=[[useful,...names.map((_,i)=>i===odd?bit():i===a?first:1-first)],row(trap,same,1-same),row(idle,flag,flag)]
+    return {part:3,...options(r,useful,[trap,idle]),
+      text:'Луми описал три лодки. По скорости и числу мест две из них одинаковы. В новых свойствах 1 значит «есть», 0 значит «нет».',
+      show:table(names,[row('Скорость',...speed),row('Места',...seats),...r.shuffle(news)]),ask:'Какое свойство поможет различить эти две лодки?',
+      why:`«${names[a]}» и «${names[b]}» совпали по скорости и местам. Из новых свойств у них различается только «${useful}». Остальные числа у этих лодок одинаковы и расстояние между ними не меняют.`}
+  }
+  function meaning(r){
+    const [word,...sides]=r.pick([
+      ['лук',['еду','суп','грядка','салат'],['оружие','стрела','мишень','тетива']],['кран',['воду','капает','раковина','кухня'],['стройку','груз','бетон','этаж']],
+      ['мышь',['зверька','нора','сыр','хвост'],['компьютер','экран','курсор','клавиатура']],['коса',['волосы','лента','причёска','бант'],['берег','песок','залив','прилив']],
+      ['лист',['дерево','ветка','берёза','осень'],['бумагу','тетрадь','принтер','карандаш']],['месяц',['луну','небо','ночь','звёзды'],['календарь','январь','неделя','отпуск']]])
+    const hints=r.pick([[2,0],[0,2],[2,1],[1,2],[3,0],[0,3],[3,1],[1,3]]).map((count,i)=>r.shuffle(sides[i].slice(1)).slice(0,count))
+    const start=r.int(3,6),asked=r.int(0,1),after=[0,1].map(i=>start+hints[i].length-hints[1-i].length)
+    const found=i=>`за ${sides[i][0]} ${hints[i].length?listed(hints[i].map(hint=>`«${hint}»`)):'подсказок нет'}`
+    const step=(sign,list)=>list.length?` ${sign} ${list.length}`:''
+    return {part:4,answer:after[asked],
+      text:`У слова «${word}» начальный вектор ${vector([start,start])}. Первое число за ${sides[0][0]}, второе за ${sides[1][0]}. В игре каждая подсказка рядом переносит единицу в свою сторону.`,
+      show:tiles(r.shuffle(hints.flat()).map(hint=>tile(hint)).join('')),ask:`Каким станет ${asked?'второе':'первое'} число?`,
+      why:`${capital(found(0))}, ${found(1)}. ${start}${step('+',hints[asked])}${step('−',hints[1-asked])} = ${after[asked]}, а весь вектор теперь ${vector(after)}. Начальный вектор у слова всегда один, а соседи его уточняют.`}
+  }
+
+  // World 4. The neuron itself is unit() from models.js.
+  const minus=n=>String(n).replace('-','−')
+  const product=(inputs,weights)=>inputs.map((input,i)=>`${input} × ${weights[i]<0?`(${minus(weights[i])})`:weights[i]}`).join(' + ')
+  function total(r){
+    // One sensor is silent. The other two often have weights with different signs.
+    const silent=r.int(0,2),less=r.int(1,4),active=r.shuffle(r.coin(.7)?[less+r.int(0,6),-less]:[less,r.int(2,6)])
+    const inputs=[0,1,2].map(i=>Number(i!==silent)),weights=inputs.map(on=>on?active.pop():r.pick([-3,-2,2,3,4,5])),{sum}=unit(inputs,weights)
+    return {part:1,answer:sum,
+      text:'К нейрону пришли сигналы трёх датчиков. У каждого входа свой вес.',show:table(['Датчик 1','Датчик 2','Датчик 3'],[['Вход',...inputs],['Вес',...weights.map(minus)]]),ask:'Какую сумму получит нейрон?',
+      why:`Сложим вклады: ${product(inputs,weights)} = ${sum}. Вход с нулём ничего не добавляет, какой бы вес у него ни был.`}
+  }
+  function adjust(r){
+    const level=r.int(1,4),left=level+r.int(1,5),up=r.coin()
+    // The smallest right weight that keeps the light on.
+    const edge=level-left,right=up?edge:edge-1,before=up?right-1:right+1
+    const sum=weight=>`${left} − ${-weight} = ${left+weight}`
+    return {part:2,...options(r,minus(right),[right-1,right+1,right+2].map(minus)),
+      text:`Слева и справа стоит по кораблю. Левый вес ${left}, свет горит при сумме от ${level}. ${up?`Правый вес был ${minus(edge-r.int(2,3))}, и Луми увеличивает его по единице.`:'Правый вес Луми уменьшает по единице: 0, −1, −2 и дальше.'}`,
+      ask:`На каком правом весе свет ${up?'загорится':'погаснет'}?`,
+      why:`При весе ${minus(before)} сумма ${sum(before)}, ${up?'этого мало':'этого ещё хватает'}. При весе ${minus(right)} получится ${sum(right)}, ${up?'порог достигнут, и свет загорается':`это меньше ${level}, и свет гаснет`}.`}
+  }
+  function exception(r){
+    const level=r.int(1,3),fails=r.int(1,3),strong=level+r.int(0,3)
+    // Exactly one case goes wrong: either both ships light the lamp or a single one is too weak.
+    const second=fails===3?level+r.int(0,3):level-strong-r.int(1,2),weights=fails===1?[second,strong]:[strong,second]
+    const sums=cases.map(pair=>unit(pair,weights).sum)
+    return {part:3,options:dockLabels,answer:fails,
+      text:`Свет нужен, только когда корабль ровно один. Луми взял левый вес ${minus(weights[0])}, правый ${minus(weights[1])}, свет горит при сумме от ${level}.`,ask:'При каких кораблях правило нарушится?',
+      why:`Суммы для четырёх случаев: ${listed(sums.map(minus))}. ${fails===3?`При двух кораблях сумма ${sums[3]} не меньше ${level}, и свет горит, хотя нужна темнота.`:`Один корабль ${fails===1?'слева':'справа'} даёт ${minus(sums[fails])}, это меньше ${level}, и света нет, хотя он нужен.`} Одному нейрону это правило не по силам при любых весах, поэтому нужен ещё узел.`}
+  }
+  function relay(r){
+    const inputs=r.pick([[1,1],[1,1],[1,0],[0,1]]),goal=r.int(0,3),any=()=>[r.pick([-2,-1,1,2,3]),r.pick([-2,-1,1,2,3])]
+    let nodes,out
+    do{
+      nodes=[any(),any()]
+      out=nodes.map(weights=>unit(inputs,weights))
+    }while(out[0].on*2+out[1].on!==goal||String(nodes[0])===String(nodes[1]))
+    return {part:4,options:['0 и 0','0 и 1','1 и 0','1 и 1'],answer:goal,
+      text:'Узлы А и Б получают одни и те же сигналы. Узел передаёт дальше 1, если его сумма не меньше 1, иначе 0.',
+      show:table(['Слева','Справа'],[['Сигнал',...inputs],['Веса А',...nodes[0].map(minus)],['Веса Б',...nodes[1].map(minus)]]),ask:'Что передадут дальше А и Б?',
+      why:`${nodes.map((weights,i)=>`У ${marks[i]} сумма ${product(inputs,weights)} = ${minus(out[i].sum)}, дальше идёт ${out[i].on}.`).join(' ')} Следующий слой получает только эти ответы, а не суммы.`}
+  }
+
+  // World 5
+  function pronoun(r){
+    const he=[['енот','енота'],['пёс','пса'],['попугай','попугая'],['краб','краба'],['баклан','баклана']],she=[['чайка','чайку'],['кошка','кошку'],['лиса','лису'],['утка','утку'],['черепаха','черепаху']]
+    const female=r.coin(),clear=r.coin(.65),[one,two]=r.shuffle(female?she:he),[odd]=r.shuffle(female?he:she)
+    const [first,second]=clear?r.shuffle([one,odd]):[one,two],form=(animal,his,hers)=>she.includes(animal)?hers:his
+    const met=r.pick([['заметил','заметила'],['догнал','догнала'],['разбудил','разбудила'],['обогнал','обогнала']])
+    const [his,hers,where]=r.pick([['спрятался','спряталась','за бочку'],['подошёл','подошла','к воде'],['остановился','остановилась','у маяка'],['повернул','повернула','к причалу']])
+    const word=female?'она':'он',none='По тексту не понять',kind=female?'женского':'мужского'
+    return {part:1,...options(r,clear?one[0]:none,[first[0],second[0],none]),
+      text:'Прочитай запись в журнале порта.',show:`<strong>${capital(first[0])} ${form(first,...met)} ${second[1]}. <mark>${capital(word)}</mark> ${female?hers:his} ${where}.</strong>`,ask:`К кому относится «${word}»?`,
+      why:clear?`«${capital(word)}» ${kind} рода, поэтому подходит только ${one[0]}. ${capital(odd[0])} ${second===odd?`стоит ближе к этому слову, но ${female?'он ':'она '}`:''}${female?'мужского':'женского'} рода.`:
+        `И ${one[0]}, и ${two[0]} ${kind} рода. Подходят ${female?'обе':'оба'}, поэтому нужен ещё один факт.`}
+  }
+  function reorder(r){
+    const [a,b,c,d,e]=r.shuffle(['музей','парк','рынок','маяк','порт','театр','мост']),way=stops=>stops.join(' → ')
+    const twin=way(r.pick([[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]]))
+    return {part:2,...options(r,twin,[way([a,b,d]),way(r.shuffle([a,c,d])),way(r.shuffle([b,c,e]))]),
+      text:'Луми потерял номера мест и видит маршрут как набор слов.',ask:`Какой маршрут он не отличит от «${way([a,b,c])}»?`,
+      why:`В маршруте «${twin}» те же три слова, другой только порядок. В остальных есть новое слово, и набор меняется. Поэтому модель учитывает место каждого токена.`}
+  }
+  function portion(r){
+    const words=r.shuffle(['порт','остров','маяк','катер','причал','берег']).slice(0,3),all=r.pick([4,5,10,20]),first=r.int(1,all-2),second=r.int(1,all-first-1)
+    const values=[first,second,all-first-second],i=r.int(0,2)
+    return {part:3,answer:100*values[i]/all,unit:'%',
+      text:'Внимание сравнило запрос с тремя словами и превратило оценки в положительные числа.',show:facts(words.map((word,k)=>[word,values[k]])),
+      ask:`Какую долю получит слово «${words[i]}», в процентах?`,
+      why:`Все числа вместе дают ${all}, у слова «${words[i]}» ${values[i]}, а ${values[i]} : ${all} — это ${100*values[i]/all} %. Доли всех слов в сумме составят 100 %.`}
+  }
+  function heads(r){
+    const [phrase,...parts]=r.pick([
+      ['Катер идёт из порта мимо маяка к острову',['из порта','откуда идёт катер'],['мимо маяка','мимо чего идёт катер'],['к острову','куда идёт катер']],
+      ['Утром Луми отправил письмо другу',['утром','когда отправили письмо'],['письмо','что отправил Луми'],['другу','кому отправили письмо']],
+      ['Повар на кухне варит суп',['повар','кто готовит'],['на кухне','где готовят'],['суп','что готовят']],
+      ['Вечером капитан ждёт гостей у причала',['вечером','когда ждёт капитан'],['гостей','кого ждёт капитан'],['у причала','где ждёт капитан']]])
+    // Every head follows its own part of the phrase.
+    const follows=r.shuffle([0,1,2]),asked=r.int(0,2),answer=follows.indexOf(asked)
+    const shares=follows.map(main=>{
+      const top=5*r.int(11,17),small=5*r.int(1,(100-top)/5-1),rest=[small,100-top-small]
+      return parts.map((_,i)=>i===main?top:rest.pop())
+    })
+    return {part:4,options:['Голова А','Голова Б','Голова В'],answer,
+      text:`Головы внимания А, Б и В прочитали фразу «${phrase}» и распределили доли.`,
+      show:table(['А','Б','В'],parts.map(([words],i)=>[words,...shares.map(list=>list[i]+' %')])),ask:`Какая голова лучше передаст, ${parts[asked][1]}?`,
+      why:`Об этом говорит часть «${parts[asked][0]}». Больше всего внимания ей отдаёт голова ${marks[answer]}, ${shares[answer][asked]} %. Остальные головы следят за другими частями, а слой соединяет их ответы.`}
+  }
+  function reach(r){
+    const words=r.pick(['Катер вышел из порта рано утром','Луми пишет письмо старому другу','Капитан ждёт гостей у нового причала','Вечером на маяке зажигают яркий свет','Чайка села на мачту старой лодки']).split(' ')
+    const place=r.int(2,words.length-1),open=r.coin(.65)
+    return {part:5,answer:open?place:1,
+      text:`Модель читает слева направо и не видит мест справа. ${open?'Внимание работает и переносит подсказки между местами.':'Внимание отключено, работает только сеть на каждом месте.'}`,
+      show:tiles(words.map((word,i)=>`<span class="lng-tile${i+1===place?' check-now':''}"><b>${word}</b><small>место ${i+1}</small></span>`).join('')),
+      ask:`О скольких словах узнает место ${place} за один блок, считая своё?`,
+      why:open?`Внимание приносит подсказки со своего места и со всех мест левее. Это места с 1 по ${place}. Всё, что справа, закрыто маской.`:
+        `Подсказки между местами переносит только внимание. Сеть обрабатывает каждое место отдельно, поэтому место ${place} знает лишь своё слово.`}
+  }
+
+  const makers={
+    intro:[letters,ticket,fiction],words:[share,context,chain,trust],tokens:[decode,greedy,gap,budget],
+    vectors:[locate,nearest,differ,meaning],beacon:[total,adjust,exception,relay],attention:[pronoun,reorder,portion,heads,reach]
+  }
   const size=3
   function tasks(key,seed){
     const r=chance(seed)
@@ -197,7 +365,7 @@ function drawCheck(key){
       <button class="square reset" aria-label="Новые числа" title="Новые числа">${icon('reset')}</button>
     </div>
     <section class="station check"></section>
-    <div class="caption"><span>${icon('info',16)}Числа каждый раз новые. Засчитывается первый ответ.</span></div>
+    <div class="caption"><span>${icon('info',16)}Числа учебные и каждый раз новые. Засчитывается первый ответ.</span></div>
   </div>`
   const board=main.querySelector('.check')
   main.querySelector('.reset').onclick=()=>{
@@ -225,7 +393,9 @@ function drawCheck(key){
   function question(list,now){
     const task=list[now],done=now<c.answers.length,given=c.answers[now],ok=done&&right(task,now)
     const shown=value=>task.options?`«${task.options[value]}»`:value+(task.unit?' '+task.unit:'')
-    const why=`${ok?'Верно. ':`Верный ответ ${shown(task.answer)}. `}${task.why}`.replace(/ (?=[—%])/g,'\u00a0')
+    const why=`${ok?'Верно. ':`Верный ответ ${shown(task.answer)}. `}${task.why}`
+      // A formula, a dash and a percent sign stay with their numbers.
+      .replace(/ ([=×−:]) /g,'\u00a0$1\u00a0').replace(/ (?=[—%])/g,'\u00a0')
     board.innerHTML=`${top(list,now)}
       <div class="workspace"><p>${task.text}</p>
         ${task.show?`<div class="board">${task.show}</div>`:''}

@@ -1,7 +1,6 @@
 // Checks after an island: fresh numbers every time, and only the first answer counts.
 import {test,expect,visit,stored} from './setup.mjs'
 
-const tested=['intro','words','tokens']
 // The tasks of the round on the screen, with the answers the page itself expects.
 async function current(page,key){
   await page.waitForSelector('.check-ask')
@@ -24,7 +23,11 @@ function solve({text,show,ask,options}){
   board.innerHTML=show||''
   // Everything on the board is a name with a value: a story and its copies, a field of a ticket, a piece and its number.
   const pairs=(selector,root=board)=>[...root.querySelectorAll(selector)].map(item=>[item.firstChild.textContent,item.lastChild.textContent.replace(/^[№×] /,'')])
-  const rows=pairs('.check-lines li').map(([line,count])=>[line,Number(count)])
+  const listed=pairs('.check-lines li'),rows=listed.map(([line,count])=>[line,Number(count)])
+  const cells=[...board.querySelectorAll('tr')].map(row=>[...row.cells].map(cell=>cell.textContent))
+  const number=text=>parseInt(text.replace('−','-'))
+  // The neuron passes 1 when the sum reaches the threshold.
+  const neuron=(inputs,weights,level=1)=>Number(inputs.reduce((sum,input,i)=>sum+input*weights[i],0)>=level)
   const total=rows=>rows.reduce((sum,row)=>sum+row[1],0)
   function leader(rows){
     const [first,second]=rows.toSorted((a,b)=>b[1]-a[1])
@@ -69,7 +72,49 @@ function solve({text,show,ask,options}){
       if(split.some(list=>list.join('').replaceAll('␣',' ')!==phrase))return 'словарь даёт другую строку'
       const [a,b]=split.map(list=>list.length<=limit)
       return a&&b?'Оба':a?'Только А':b?'Только Б':'Ни один'
-    }]
+    }],
+    [/Где на карте .+\[(\d), (\d)\]/,(x,y)=>board.querySelectorAll('.lng-grid>span')[(3-y)*3+Number(x)-1].textContent],
+    [/похожую на «.+» \[(\d), (\d)\]/,(...goal)=>{
+      const [near,next]=listed.map(([name,point])=>[name.slice(1,-1),Math.hypot(...point.match(/\d/g).map((n,i)=>n-goal[i]))]).sort((a,b)=>a[1]-b[1])
+      return near[1]<next[1]?near[0]:'две песни одинаково близко'
+    }],
+    [/(различить эти две лодки)/,()=>{
+      const [,speed,seats,...news]=cells
+      const twins=[[1,2],[1,3],[2,3]].filter(([a,b])=>speed[a]===speed[b]&&seats[a]===seats[b])
+      return twins.length===1?only(news.filter(row=>row[twins[0][0]]!==row[twins[0][1]]).map(row=>row[0])):'одинаковых пар: '+twins.length
+    }],
+    [/вектор \[(\d), \d\]\. Первое число за (.+?), второе за (.+?)\..+станет (первое|второе)/,(start,first,second,asked)=>{
+      const meanings={еду:'суп грядка салат',оружие:'стрела мишень тетива',воду:'капает раковина кухня',стройку:'груз бетон этаж',зверька:'нора сыр хвост',компьютер:'экран курсор клавиатура',
+        волосы:'лента причёска бант',берег:'песок залив прилив',дерево:'ветка берёза осень',бумагу:'тетрадь принтер карандаш',луну:'небо ночь звёзды',календарь:'январь неделя отпуск'}
+      const [a,b]=[first,second].map(side=>pieces.filter(([hint])=>meanings[side].split(' ').includes(hint)).length)
+      return a+b===pieces.length?Number(start)+(asked==='первое'?a-b:b-a):'непонятная подсказка'
+    }],
+    [/(Какую сумму получит нейрон)/,()=>cells[1].slice(1).reduce((sum,input,i)=>sum+input*number(cells[2][i+1]),0)],
+    [/Левый вес (\d), свет горит при сумме от (\d)\.(?: Правый вес был (\S+),)?.+свет (загорится|погаснет)/,(left,level,start,goal)=>{
+      const up=goal==='загорится'
+      let weight=up?number(start):0
+      while(neuron([1,1],[Number(left),weight],level)!==Number(up))weight+=up?1:-1
+      return String(weight).replace('-','−')
+    }],
+    [/ровно один\..+левый вес (\S+), правый (\S+), свет горит при сумме от (\d)/,(a,b,level)=>
+      only([['Ни одного',0,0],['Только слева',1,0],['Только справа',0,1],['Оба',1,1]].filter(([,...ships])=>neuron(ships,[number(a),number(b)],level)!==Number(ships[0]!==ships[1])).map(row=>row[0]))],
+    [/(Что передадут дальше А и Б)/,()=>[2,3].map(row=>neuron(cells[1].slice(1),cells[row].slice(1).map(number))).join(' и ')],
+    [/К кому относится «(она?)»/,word=>{
+      const fits=options.filter(name=>!name.includes(' ')&&name.endsWith('а')===(word==='она'))
+      return board.querySelector('mark').textContent.toLowerCase()!==word?'другое слово в записи':fits.length===1?fits[0]:'По тексту не понять'
+    }],
+    [/не отличит от «(.+?)»/,way=>{
+      const stops=way=>way.split(' → ').sort().join()
+      return only(options.filter(other=>other!==way&&stops(other)===stops(way)))
+    }],
+    [/долю получит слово «(.+?)»/,word=>100*rows.find(row=>row[0]===word)[1]/total(rows)],
+    [/лучше передаст, (откуда|мимо чего|куда|когда|что|кому|кто|где|кого) /,question=>{
+      const told={откуда:['из порта'],'мимо чего':['мимо маяка'],куда:['к острову'],когда:['утром','вечером'],что:['письмо','суп'],кому:['другу'],кто:['повар'],где:['на кухне','у причала'],кого:['гостей']}[question]
+      if([1,2,3].some(head=>cells.slice(1).reduce((sum,row)=>sum+number(row[head]),0)!==100))return 'доли не дают 100 %'
+      const [,...shares]=cells.find(row=>told.includes(row[0])).map(number),most=Math.max(...shares)
+      return only(['Голова А','Голова Б','Голова В'].filter((_,i)=>shares[i]===most))
+    }],
+    [/Внимание (работает|отключено).+узнает место (\d)/,(state,place)=>state==='работает'?Number(place):1]
   ]
   const fits=kinds.map(([pattern,find])=>[pattern.exec(text+' '+ask),find]).filter(([match])=>match)
   return fits.length===1?fits[0][1](...fits[0][0].slice(1)):'неизвестное задание'
@@ -78,9 +123,9 @@ function solve({text,show,ask,options}){
 test('у каждого задания один верный ответ, и он следует из условия',async({page})=>{
   await page.goto('')
   await page.addScriptTag({content:solve.toString()})
-  const problems=await page.evaluate(tested=>{
+  const problems=await page.evaluate(()=>{
     const problems=[]
-    for(const key of tested)for(let seed=0;seed<600;seed++){
+    for(const key of keys.filter(checks.has))for(let seed=0;seed<600;seed++){
       const list=checks.tasks(key,seed),name=`${key}, ${seed}`
       if(list.length!==checks.size||new Set(list.map(task=>task.ask+task.part)).size!==checks.size)problems.push(`${name}: задания повторяются`)
       for(const task of list){
@@ -93,8 +138,26 @@ test('у каждого задания один верный ответ, и он
       if(JSON.stringify(list)!==JSON.stringify(checks.tasks(key,seed)))problems.push(`${name}: после перезагрузки задания другие`)
     }
     return problems.slice(0,10)
-  },tested)
+  })
   expect(problems).toEqual([])
+})
+
+test.describe('узкий телефон',()=>{
+  test.use({viewport:{width:320,height:640}})
+  test('задания помещаются на экране до ответа и после',async({page})=>{
+    await page.goto('#intro/check')
+    const wide=await page.evaluate(()=>{
+      const wide=[],inside=box=>box.scrollWidth<=box.clientWidth
+      for(const key of keys.filter(checks.has))for(let seed=0;seed<60;seed++)for(const answers of [[],[0]]){
+        Object.assign(state[key].check,{seed,answers,at:0})
+        drawCheck(key)
+        const boxes=[document.documentElement,...document.querySelectorAll('.check :is(.board,.choice,.check-table,.feedback)')]
+        if(!boxes.every(inside))wide.push(`${key}, ${seed}, ответов ${answers.length}: ${document.querySelector('.check-ask').textContent}`)
+      }
+      return wide.slice(0,10)
+    })
+    expect(wide).toEqual([])
+  })
 })
 
 test('засчитывается первый ответ, а ошибка ведёт к разделу и обратно',async({page})=>{
