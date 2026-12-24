@@ -33,7 +33,7 @@ function solve({text,show,ask,options}){
     const [first,second]=rows.toSorted((a,b)=>b[1]-a[1])
     return first[1]===second[1]?'Шансы равны':first[0]
   }
-  const pieces=pairs('.lng-tile')
+  const pieces=pairs('.lng-tile'),texts=pairs('.check-notes li'),shares=listed.map(([name,share])=>[name,parseInt(share)])
   const glue=ids=>ids.split(', ').map(id=>pieces.find(piece=>piece[1]===id)[0]).join('').replaceAll('␣',' ')
   // A question with several fitting options has no answer.
   const only=list=>list.length===1?list[0]:'подходит вариантов: '+list.length
@@ -114,7 +114,54 @@ function solve({text,show,ask,options}){
       const [,...shares]=cells.find(row=>told.includes(row[0])).map(number),most=Math.max(...shares)
       return only(['Голова А','Голова Б','Голова В'].filter((_,i)=>shares[i]===most))
     }],
-    [/Внимание (работает|отключено).+узнает место (\d)/,(state,place)=>state==='работает'?Number(place):1]
+    [/Внимание (работает|отключено).+узнает место (\d)/,(state,place)=>state==='работает'?Number(place):1],
+    [/шанс (\S+), а в образце (.+), то есть цель (\d)\. Вес .+ сейчас (\S+), шаг обучения 1/,(chance,sample,goal,weight)=>{
+      if(/самолёт|обычное|не было/.test(sample)===(goal==='1'))return 'цель не та'
+      const tenths=text=>Math.round(10*text.replace('−','-').replace(',','.')),after=tenths(weight)+10*goal-tenths(chance)
+      return String(after/10).replace('-','−').replace('.',',')
+    }],
+    [/и (\d+) из (\d+) отложенных.+Какой точности ждать/,(solved,held)=>100*solved/held],
+    [/(После скольких шагов лучше остановиться)/,()=>{
+      const [best,next]=cells.slice(1).map(row=>[number(row[2]),row[0].split(' ')[0]]).sort((a,b)=>a[0]-b[0])
+      return best[0]<next[0]?best[1]:'два одинаковых минимума'
+    }],
+    [/(Чему учит такой пример)/,()=>{
+      const labels=texts.map(row=>row[0])
+      return labels.includes('Человек выбрал')?'Выбирать удачный ответ':labels.includes('Просьба')?'Выполнять просьбы':'Продолжать текст'
+    }],
+    [/(Сколько раз изменились веса)/,()=>total(rows.filter(([name])=>/^(Обучение|Дообучение)/.test(name)))],
+    [/за «(.+?)», второе за «(.+?)»\..+Какую оценку получит «(.+?)»/,(first,second,asked)=>{
+      const sums=[0,1].map(i=>listed.reduce((sum,[,pair])=>sum+Number(pair.match(/\d/g)[i]),0))
+      const [a,b]=asked===first?sums:asked===second?sums.reverse():[NaN]
+      return Math.max(0,a-b)
+    }],
+    [/В запросе (\d+) токен.+выбирает (третий|четвёртый|пятый|шестой|седьмой) токен ответа/,(request,which)=>Number(request)+['третий','четвёртый','пятый','шестой','седьмой'].indexOf(which)+2],
+    [/Случайная точка попала на (\d+)/,point=>{
+      if(total(shares)!==100)return 'шансы не дают 100 %'
+      let end=0
+      return shares.find(([,share])=>(end+=share)>point)[0]
+    }],
+    [/В каком столбце температура (выше|ниже) всего/,asked=>{
+      if([1,2,3].some(column=>cells.slice(1).reduce((sum,row)=>sum+number(row[column]),0)!==100))return 'шансы не дают 100 %'
+      // The hotter the choice, the smaller the share of the leader.
+      const tops=[1,2,3].map(column=>Math.max(...cells.slice(1).map(row=>number(row[column])))),wanted=Math[asked==='выше'?'min':'max'](...tops)
+      return only(['Столбец А','Столбец Б','Столбец В'].filter((_,i)=>tops[i]===wanted))
+    }],
+    [/вмещает (\d+) токенов\. Инструкция занимает (\d+), вопрос (\d+), на ответ нужно (\d+)/,(size,...parts)=>parts.reduce((left,part)=>left-part,Number(size))],
+    [/Какую деталь (билет опровергает|по билету не проверить)/,asked=>{
+      const ticket=Object.fromEntries(pairs('.check-ticket span'))
+      return only(options.filter(claim=>{
+        const [,name,value]=/^(\S+) (.+)$/.exec(claim)
+        return asked==='билет опровергает'?name in ticket&&ticket[name]!==value:!(name in ticket)
+      }))
+    }],
+    [/передаёт модели только (три|четыре) последних сообщения/,count=>only(options.filter(option=>texts.findIndex(row=>row[1]===option)<texts.length-(count==='три'?3:4)))],
+    [/ты едешь рейсом (К-\d)\..+(Куда идти)/,flight=>{
+      const own=texts.filter(([label,text])=>label.startsWith('Объявление порта')&&text.startsWith(`Рейс ${flight},`)).map(([label,text])=>[parseInt(label.split(', ')[1]),text.split(' ').at(-1)]).sort((a,b)=>b[0]-a[0])
+      return own[0][0]>own[1][0]?'К причалу '+own[0][1]:'Сначала уточнить в порту'
+    }],
+    [/^(?:В автобусе|В коробку входит|Билет стоит|На одну полку нужно) (\d+) .+? (\d+)\. Луми разделил и ответил: \d+\. Сколько (автобусов|коробок|билетов|полок)/,(each,all,what)=>
+      Math[['автобусов','коробок'].includes(what)?'ceil':'floor'](all/each)]
   ]
   const fits=kinds.map(([pattern,find])=>[pattern.exec(text+' '+ask),find]).filter(([match])=>match)
   return fits.length===1?fits[0][1](...fits[0][0].slice(1)):'неизвестное задание'

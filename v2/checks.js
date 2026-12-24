@@ -37,6 +37,8 @@ const checks=(()=>{
   const capital=text=>text[0].toUpperCase()+text.slice(1)
   const facts=rows=>`<ul class="check-lines">${rows.map(([name,value])=>`<li><span>${name}</span><b>${value}</b></li>`).join('')}</ul>`
   const lines=rows=>facts(rows.map(([text,count])=>[text,'× '+count]))
+  // A label with a longer text under it, or next to it in a chat.
+  const notes=(rows,chat='')=>`<ul class="check-notes${chat}">${rows.map(([label,text])=>`<li><small>${label}</small><span>${text}</span></li>`).join('')}</ul>`
   const table=(head,rows)=>`<div class="check-table"><table><thead><tr><td></td>${head.map(name=>`<th scope="col">${name}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([name,...cells])=>`<tr><th scope="row">${name}</th>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   // A number up to 20 with the matching form of the word.
@@ -338,9 +340,165 @@ const checks=(()=>{
         `Подсказки между местами переносит только внимание. Сеть обрабатывает каждое место отдельно, поэтому место ${place} знает лишь своё слово.`}
   }
 
+  // World 6
+  function nudge(r){
+    const [seen,named,yes,no,weight]=r.pick([
+      ['В письме есть слово «приз»','спаму','это спам','это обычное письмо','слова'],
+      ['На снимке видны крылья','птице','птица','самолёт','крыльев'],
+      ['Небо затянуло тучами','дождю','дождь был','дождя не было','туч']])
+    // Whole tenths keep the arithmetic exact.
+    const tenths=n=>minus(n/10).replace('.',','),goal=r.int(0,1),chance=r.int(1,9),change=10*goal-chance
+    const before=r.pick([-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]),after=before+change
+    return {part:1,...options(r,tenths(after),[before-change,change,before+chance,before,10*goal].map(tenths)),
+      text:`${seen}, сигнал +1. Луми дал ${named} шанс ${tenths(chance)}, а в образце ${goal?yes:no}, то есть цель ${goal}. Вес ${weight} сейчас ${tenths(before)}, шаг обучения 1.`,
+      ask:'Каким станет вес после поправки?',
+      why:`Поправка равна цели минус прогноз: ${goal} − ${tenths(chance)} = ${tenths(change)}. Прибавим её к весу: ${tenths(before)} ${change<0?'−':'+'} ${tenths(Math.abs(change))} = ${tenths(after)}. ${goal?'Вес вырос, и в следующий раз шанс верного ответа будет выше.':'Вес уменьшился, и в следующий раз шанс неверного ответа будет ниже.'}`}
+  }
+  function accuracy(r){
+    const known=r.pick([40,50,60,80]),learned=known-r.int(0,2),held=r.pick([10,20,25]),solved=r.int(Math.ceil(held*.4),Math.floor(held*.8))
+    return {part:2,answer:100*solved/held,unit:'%',
+      text:`Луми учился на ${known} примерах, ещё ${held} отложили для проверки. Теперь он верно решает ${learned} из ${known} знакомых и ${solved} из ${held} отложенных.`,
+      ask:'Какой точности ждать на новых примерах, в процентах?',
+      why:`Знакомые примеры сеть могла просто запомнить. Отложенных она при обучении не видела, поэтому судим по ним: ${solved} : ${held} — это ${100*solved/held} %.`}
+  }
+  function stop(r){
+    const every=r.pick([5,10,20]),turn=r.int(1,3),steps=i=>String(every*(i+1))
+    // Errors on familiar examples keep falling. On new ones they grow again after the turn.
+    const known=[r.int(38,46)],fresh=[known[0]+r.int(1,4)]
+    for(let i=1;i<5;i++){
+      known.push(known[i-1]-r.int(6,9))
+      fresh.push(fresh[i-1]+(i>turn?r.int(3,7):-r.int(4,6)))
+    }
+    return {part:3,...options(r,steps(turn),[4,turn-1,turn+1,0,1,2,3].map(steps)),
+      text:`Луми учится, и каждые ${every} шагов его проверяют. В таблице число ошибок на 100 примеров.`,
+      show:table(['Знакомые','Новые'],known.map((count,i)=>[steps(i)+' шагов',count,fresh[i]])),ask:'После скольких шагов лучше остановиться?',
+      why:`На новых примерах меньше всего ошибок после ${steps(turn)} шагов, их ${fresh[turn]}. Дальше знакомые примеры получаются всё лучше, а новые хуже. Сеть запоминает свою подборку, это переобучение.`}
+  }
+  function lesson(r){
+    const goal=r.int(0,2)
+    const [rows,why]=[
+      ()=>[[['Отрывок из рассказа',r.pick(['У причала стоял катер. К вечеру поднялся ветер, и волны стали выше.','Маяк построили на скале. Его свет видно за двадцать километров.','Над рынком кружили чайки. Рыбаки раскладывали утренний улов.','Ночью выпал снег. Утром дети лепили у порта снеговика.'])]],
+        'Здесь только текст, и верное продолжение уже есть в нём самом: закрой следующее слово и сверь. Так идёт предварительное обучение.'],
+      ()=>[r.pick([['Сократи письмо до одной фразы.','Встречаемся в пять у маяка.'],['Переведи на русский слово «ship».','Корабль.'],['Придумай имя для катера.','«Попутный ветер».'],['Объясни прилив ребёнку.','Луна тянет воду к себе, и море поднимается.']]).map((text,i)=>[i?'Образец ответа':'Просьба',text]),
+        'Здесь есть просьба и готовый хороший ответ. На таких парах модель, которая уже умеет продолжать текст, учится выполнять просьбы.'],
+      ()=>{
+        const [short,long]=r.pick([['Катер уходит в 9:40.','История расписаний началась давно, и сначала о ней.'],['Возьми зонт, будет дождь.','Погода бывает разной, решай по обстоятельствам.'],['Музей закрыт, приходи завтра.','Музеи хранят много интересного.']]),turned=r.coin()
+        return [[['Ответ А',turned?long:short],['Ответ Б',turned?short:long],['Человек выбрал','Ответ '+(turned?'Б':'А')]],
+          'Здесь два ответа и выбор человека. По таким сравнениям модель учится отвечать так, как люди считают удачнее.']
+      }][goal]()
+    return {part:4,options:['Продолжать текст','Выполнять просьбы','Выбирать удачный ответ'],answer:goal,
+      text:'Перед тобой один пример из обучающей подборки.',show:notes(rows),ask:'Чему учит такой пример?',why}
+  }
+  function updates(r){
+    const first=10*r.int(2,9),again=r.int(5,19)
+    return {part:5,answer:first+again,
+      text:'Это журнал Луми за месяц. За один шаг обучения веса меняются один раз.',
+      show:facts(r.shuffle([['Обучение, шагов',first],['Дообучение, шагов',again],['Разговоры, сообщений',50*r.int(3,18)],['Копирование весов, раз',r.int(2,5)]])),ask:'Сколько раз изменились веса?',
+      why:`Веса меняют только обучение и дообучение: ${first} + ${again} = ${first+again}. Разговор меняет текст на входе, а при копировании числа остаются прежними.`}
+  }
+
+  // World 7
+  function score(r){
+    const [phrase,...words]=r.pick([[['Зимой','на','улице'],'снег','дождь'],[['Утром','на','траве'],'роса','тень'],[['Вечером','в','порту'],'огни','туман'],[['Летом','у','моря'],'жара','ветер']])
+    let pairs,sum
+    do{
+      pairs=phrase.map(()=>[r.int(0,3),r.int(0,3)])
+      sum=[0,1].map(i=>pairs.reduce((all,pair)=>all+pair[i],0))
+    }while(sum[0]===sum[1])
+    const lead=Number(sum[1]>sum[0]),asked=r.coin(.7)?lead:1-lead,scores=sum.map((n,i)=>Math.max(0,n-sum[1-i]))
+    return {part:1,answer:scores[asked],
+      text:`Луми выбирает слово: первое число в паре за «${words[0]}», второе за «${words[1]}». Он складывает пары, вычитает из каждого числа соседнее и заменяет отрицательные нулями.`,
+      show:facts(phrase.map((word,i)=>[`«${word}»`,vector(pairs[i])])),ask:`Какую оценку получит «${words[asked]}»?`,
+      why:`Сумма пар ${vector(sum)}. Для слова «${words[asked]}» ${sum[asked]} − ${sum[1-asked]} = ${minus(sum[asked]-sum[1-asked])}${asked===lead?'':', отрицательное число заменяем нулём'}. Потом softmax превратит оценки ${vector(scores)} в шансы, и больший получит «${words[lead]}».`}
+  }
+  function loop(r){
+    const request=r.int(4,12),step=r.int(3,7),which=['третий','четвёртый','пятый','шестой','седьмой'][step-3]
+    return {part:2,answer:request+step-1,
+      text:`В запросе ${counted(request,'токен','токена','токенов')}. Луми пишет ответ по одному токену.`,ask:`Сколько токенов на входе сети, когда она выбирает ${which} токен ответа?`,
+      why:`К этому шагу в ответе уже ${counted(step-1,'токен','токена','токенов')}, и каждый вернулся на вход: ${request} + ${step-1} = ${request+step-1}. Сам ${which} токен появится только после расчёта.`}
+  }
+  const drawn=r=>r.shuffle(['луна','маяк','туман','катер','волна','чайка']).slice(0,3)
+  function sample(r){
+    const words=drawn(r),first=5*r.int(4,12),second=5*r.int(2,(100-first)/5-2)
+    const chances=[first,second,100-first-second],hit=r.int(0,2)
+    // The point never falls on a border between two words.
+    const point=[0,first,first+second][hit]+5*r.int(0,chances[hit]/5-1)+r.int(1,4)
+    return {part:3,...options(r,words[hit],words),
+      text:`Шансы слов выложили по порядку на шкалу от 0 до 100. Случайная точка попала на ${point}.`,show:facts(words.map((word,i)=>[word,chances[i]+' %'])),ask:'Какое слово выпадет?',
+      why:`Участки по порядку: «${words[0]}» до ${first}, «${words[1]}» до ${first+second}, «${words[2]}» до 100. Точка ${point} попала на слово «${words[hit]}». В следующий раз точка может быть другой, поэтому и ответы бывают разными.`}
+  }
+  // Shares in whole percents that still give 100 together.
+  function percents(scores,heat){
+    const powers=scores.map(n=>Math.exp(n/heat)),all=powers.reduce((a,b)=>a+b),exact=powers.map(n=>100*n/all),whole=exact.map(Math.floor)
+    const order=exact.map((n,i)=>[n-whole[i],i]).sort((a,b)=>b[0]-a[0])
+    for(let left=100-whole.reduce((a,b)=>a+b),k=0;k<left;k++)whole[order[k][1]]++
+    return whole
+  }
+  function temperature(r){
+    const words=drawn(r),scores=r.shuffle(r.pick([[2,1,0],[2,1.5,0],[1.5,.5,0],[2,.5,0],[1.5,1,0]]))
+    const heat=r.shuffle([.5,1,2]),shares=heat.map(t=>percents(scores,t)),high=r.coin(),answer=heat.indexOf(high?2:.5),top=scores.indexOf(Math.max(...scores))
+    return {part:3,options:['Столбец А','Столбец Б','Столбец В'],answer,
+      text:'Луми трижды посчитал шансы по одним и тем же оценкам. Менялась только температура.',
+      show:table(['А','Б','В'],words.map((word,i)=>[word,...shares.map(list=>list[i]+' %')])),ask:`В каком столбце температура ${high?'выше':'ниже'} всего?`,
+      why:high?`В столбце ${marks[answer]} шансы ближе всего друг к другу. Высокая температура сглаживает разницу, и редкие слова выпадают чаще. Факты она не проверяет.`:
+        `В столбце ${marks[answer]} слово «${words[top]}» получило больше всего, ${shares[answer][top]} %. Низкая температура усиливает разрыв, и ответы чаще повторяются. Верными они от этого не становятся.`}
+  }
+  function room(r){
+    const size=r.pick([2000,4000,8000]),[rules,question,reply]=[100*r.int(1,4),100*r.int(1,5),100*r.int(3,8)],left=size-rules-question-reply
+    return {part:4,answer:left,
+      text:`Окно контекста вмещает ${size} токенов. Инструкция занимает ${rules}, вопрос ${question}, на ответ нужно ${reply}.`,ask:'Сколько токенов прошлой беседы поместится?',
+      why:`Инструкция, беседа, вопрос и ответ делят одно окно: ${size} − ${rules} − ${question} − ${reply} = ${left}. Того, что не поместилось, модель не увидит.`}
+  }
+
+  // World 8
+  function claim(r){
+    const start=r.int(8,17)*60+5*r.int(0,11),two=(from,to,text)=>r.pair(from,to).map(text)
+    // Every field has a value from the ticket and another one that Lumi may invent.
+    const fields=r.shuffle([['Рейс',...two(2,9,n=>'К-'+n)],['Отправление',clock(start),clock(start+5*r.int(3,9))],['Причал',...two(2,9,String)],['Место',...two(10,60,String)],['Цена',...two(6,18,n=>n*10+' монет')]])
+    const printed=fields.slice(0,3),[wrong]=printed,missing=fields[3]
+    const said=r.shuffle([...printed,missing]).map(field=>[field,`${field[0]} ${field[field===wrong?2:1]}`]),refuted=r.coin()
+    return {part:1,options:said.map(([,text])=>text),answer:said.findIndex(([field])=>field===(refuted?wrong:missing)),
+      text:`Луми посмотрел на билет и написал: «${said.map(([,text],i)=>i?text[0].toLowerCase()+text.slice(1):text).join(', ')}».`,
+      show:`<div class="check-ticket">${r.shuffle(printed).map(([name,value])=>`<span>${name}<b>${value}</b></span>`).join('')}</div>`,
+      ask:refuted?'Какую деталь билет опровергает?':'Какую деталь по билету не проверить?',
+      why:refuted?`На билете в поле «${wrong[0]}» стоит ${wrong[1]}, а в ответе ${wrong[2]}. Поля «${missing[0]}» на билете нет, такую деталь он не подтверждает и не опровергает.`:
+        `Поля «${missing[0]}» на билете нет, поэтому для проверки нужен другой источник. А поле «${wrong[0]}» есть, и ответ ему противоречит: на билете ${wrong[1]}.`}
+  }
+  function forgotten(r){
+    const conditions=r.shuffle(['Мне нужен рейс после 10:00','Нас четверо','С нами собака','Берём два велосипеда','Вернуться нужно до вечера','Билет не дороже 100 монет']).slice(0,5)
+    const last=r.int(3,4),from=6-last,lost=r.int(0,from-1)
+    return {part:2,...options(r,conditions[lost],conditions.slice(from)),
+      text:`Приложение передаёт модели только ${last===3?'три':'четыре'} последних сообщения.`,show:notes([...conditions,'Какой катер посоветуешь?'].map((text,i)=>[i+1,text]),' check-chat'),
+      ask:'Какое условие модель не увидит?',
+      why:`До модели дойдут сообщения с ${from+1} по 6. «${conditions[lost]}» — это сообщение ${lost+1}. Ты видишь его на экране, а модель нет, поэтому повтори условие в самом вопросе.`}
+  }
+  function source(r){
+    const [flight,other]=r.pair(2,9).map(n=>'К-'+n),month=r.pick(['мая','июня','июля','августа']),[a,b,c,d]=r.shuffle([1,2,3,4,5,6,7,8,9])
+    const clear=r.coin(.75),old=r.int(2,18),fresh=clear?old+r.int(1,4):old,letter=fresh+r.int(0,2),wrong=fresh+r.int(0,2)
+    const ways=[...[a,b,c].map(n=>'К причалу '+n),'Сначала уточнить в порту']
+    return {part:3,...options(r,clear?ways[1]:ways[3],ways),
+      text:`Сегодня ${Math.max(letter,wrong)+1} ${month}, ты едешь рейсом ${flight}. Луми нашёл четыре записи.`,
+      show:notes(r.shuffle([[`Объявление порта, ${old} ${month}`,`Рейс ${flight}, причал ${a}`],[`Объявление порта, ${fresh} ${month}`,`Рейс ${flight}, причал ${b}`],[`Письмо друга, ${letter} ${month}`,`Рейс ${flight}, причал ${c}`],[`Объявление порта, ${wrong} ${month}`,`Рейс ${other}, причал ${d}`]])),
+      ask:'Куда идти?',
+      why:clear?`О рейсе ${flight} порт писал дважды, действует более позднее объявление, от ${fresh} ${month}. Друг мог ошибиться, а ещё одно объявление относится к другому рейсу.`:
+        `Порт выпустил два объявления о рейсе ${flight} в один день, и причалы в них разные. Ни источник, ни дата спор не решают, поэтому нужно спросить.`}
+  }
+  function remainder(r){
+    const [up,each,story,ask,more]=r.pick([
+      [true,r.pick([20,30,40,50]),(each,all)=>`В автобусе ${each} мест, а туристов ${all}.`,'Сколько автобусов нужно, чтобы увезти всех?','Для остатка нужен ещё один автобус'],
+      [true,r.pick([5,6,8,12]),(each,all)=>`В коробку входит ${each} чашек, а упаковать нужно ${all}.`,'Сколько коробок понадобится?','Для остатка нужна ещё одна коробка'],
+      [false,r.pick([15,20,30,40]),(each,all)=>`Билет стоит ${each} монет, а в кошельке ${all}.`,'Сколько билетов можно купить?','На ещё один билет этого не хватит'],
+      [false,r.pick([5,6,8]),(each,all)=>`На одну полку нужно ${each} досок, а всего их ${all}.`,'Сколько полок получится?','На ещё одну полку этого не хватит']])
+    const full=r.int(2,6),rest=r.int(1,each-1),all=full*each+rest,answer=up?full+1:full,said=full+r.int(0,1)
+    return {part:4,answer,
+      text:`${story(each,all)} Луми разделил и ответил: ${said}.`,ask,
+      why:`Проверим обратным счётом: ${full} × ${each} = ${full*each}, остаётся ${rest}. ${more}, ${up?'всего':'поэтому'} ${answer}. ${said===answer?'Луми не ошибся.':'Числа у Луми верные, а вывод нет.'}`}
+  }
+
   const makers={
     intro:[letters,ticket,fiction],words:[share,context,chain,trust],tokens:[decode,greedy,gap,budget],
-    vectors:[locate,nearest,differ,meaning],beacon:[total,adjust,exception,relay],attention:[pronoun,reorder,portion,heads,reach]
+    vectors:[locate,nearest,differ,meaning],beacon:[total,adjust,exception,relay],attention:[pronoun,reorder,portion,heads,reach],
+    training:[nudge,accuracy,stop,lesson,updates],generation:[score,loop,sample,temperature,room],errors:[claim,forgotten,source,remainder]
   }
   const size=3
   function tasks(key,seed){
@@ -394,8 +552,8 @@ function drawCheck(key){
     const task=list[now],done=now<c.answers.length,given=c.answers[now],ok=done&&right(task,now)
     const shown=value=>task.options?`«${task.options[value]}»`:value+(task.unit?' '+task.unit:'')
     const why=`${ok?'Верно. ':`Верный ответ ${shown(task.answer)}. `}${task.why}`
-      // A formula, a dash and a percent sign stay with their numbers.
-      .replace(/ ([=×−:]) /g,'\u00a0$1\u00a0').replace(/ (?=[—%])/g,'\u00a0')
+      // Formulas, dashes and percent signs stay with their numbers. Only a long sum may break at a plus.
+      .replace(/ \+ (?=[\d,]+ =)/g,'\u00a0+\u00a0').replace(/ ([=×−:]) /g,'\u00a0$1\u00a0').replace(/ (?=[—%])/g,'\u00a0')
     board.innerHTML=`${top(list,now)}
       <div class="workspace"><p>${task.text}</p>
         ${task.show?`<div class="board">${task.show}</div>`:''}
