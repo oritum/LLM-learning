@@ -4,10 +4,7 @@ import {test,expect,visit,islands,PROGRESS} from './setup.mjs'
 
 const everyRule={
   resultTypes:['violations'],
-  runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'],
-  // Known issue: the spoken names of the Lumi button and of the theory links on the two deeper
-  // levels differ from the visible text. Remove this exception once they match.
-  rules:{'label-content-name-mismatch':{enabled:false}}
+  runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']
 }
 // Themes share the markup and differ only in colors, so the dark one needs only these rules.
 const colorRules={resultTypes:['violations'],runOnly:{type:'rule',values:['color-contrast','link-in-text-block']}}
