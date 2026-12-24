@@ -1,4 +1,4 @@
-.tokens,.errors,.trip{--hue:var(--amber);--pale:var(--peach)}
+.tokens,.errors,.trip,.safety{--hue:var(--amber);--pale:var(--peach)}
 .vectors,.library{--hue:var(--good);--pale:var(--mint)}
 .attention,.training,.agent{--hue:var(--accent);--pale:var(--tint)}
 .generation,.ask{--hue:var(--blue);--pale:var(--ice)}

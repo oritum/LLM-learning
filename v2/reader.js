@@ -85,7 +85,11 @@ const reader=(()=>{
     ['sycophancy',['errors/4']],
     ['search retriev извлечен',['library/1','library/3']],
     ['hybrid keyword',['library/3']],
-    ['безопасн security',['library/3','agent/1','trip/3']],
+    ['безопасн security',['safety/2','library/3','agent/1','trip/3']],
+    ['privacy приватн конфиденц персональн',['safety/1']],
+    ['injection инъекц',['safety/2']],
+    ['мошенник фейк deepfake',['safety/3']],
+    ['плагиат списыван авторство',['safety/4']],
     ['agent tool function calling api протокол',['agent/1']],
     ['memory state',['agent/2']],
     ['orchestrat',['agent/3']]
