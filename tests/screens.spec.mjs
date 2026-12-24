@@ -14,6 +14,7 @@ const allRoutes=page=>page.evaluate(()=>[
   ...keys.flatMap(key=>[
     ...Array.from({length:worlds[key].steps},(_,i)=>`#${key}/${i+1}`),
     ...Object.keys(depths).filter(depth=>depth!=='basic').map(depth=>`#${key}/1/${depth}`),
+    ...checks.has(key)?[`#${key}/check`]:[],
     `#theory/${key}`
   ])
 ])
