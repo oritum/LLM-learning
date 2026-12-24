@@ -3,7 +3,7 @@ import {test,expect,islands} from './setup.mjs'
 
 async function find(page,query){
   await page.fill('.book-find input',query)
-  return page.locator('.book-list li a').evaluateAll(links=>links.map(link=>link.getAttribute('href').replace('#theory/','')))
+  return page.locator('.book-list li a').evaluateAll(links=>links.map(link=>link.getAttribute('href').replace('#theory/','').split('?')[0]))
 }
 const chapters=found=>found.map(place=>place.split('/')[0])
 
@@ -14,7 +14,8 @@ const known={
   'градиент':['training/1'],
   'галлюцинация':['errors/1'],
   'дообучение':['training/4'],
-  'промпт':['words/2','generation/4','agent/2'],
+  'промпт':['ask/1'],
+  'few-shot':['ask/2'],
   'безопасности':['library/3','agent/1','trip/3'],
   'контекстное окно':['generation/4'],
   'нейросеть':['vectors','beacon','attention'],
@@ -52,3 +53,15 @@ test('поиск честно сообщает, что темы нет, и во�
   await page.getByRole('button',{name:'Показать все главы'}).click()
   await expect(page.locator('.book-list li')).toHaveCount(islands.length)
 })
+
+for(const [device,viewport] of [['компьютере',{width:1280,height:800}],['телефоне',{width:390,height:844}]])
+  test(`на ${device} результат поиска открывается на найденном абзаце`,async({page})=>{
+    await page.setViewportSize(viewport)
+    // The first two are in the opening section, which otherwise starts from the top of the chapter.
+    for(const query of ['MCP','предвзятость','срез знаний','промпт']){
+      await page.goto('#theory')
+      await find(page,query)
+      await page.locator('.book-list li a').first().click()
+      await expect.soft(page.locator('.book-part mark').first(),query).toBeInViewport()
+    }
+  })

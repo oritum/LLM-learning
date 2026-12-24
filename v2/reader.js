@@ -63,7 +63,9 @@ const reader=(()=>{
     ['chatgpt gpt чат бот чатбот',['intro/3']],
     ['language model',['intro/1']],
     ['context',['words/2','generation/4']],
-    ['промпт prompt instruction',['words/2','generation/4','agent/2']],
+    ['prompt запрос',['ask/1']],
+    ['few shot',['ask/2']],
+    ['instruction',['agent/2']],
     ['token',['tokens/2']],
     ['vector',['vectors/1','library/3']],
     ['embedding',['vectors/4','library/3']],
@@ -116,6 +118,24 @@ const reader=(()=>{
     const exact=texts.findIndex(text=>text.includes(query))
     return exact<0?texts.findIndex((text,i)=>finds(text,`${key}/${i+1}`,query)):exact
   }
+  // The paragraph of a section that answers the query, with the matching words marked.
+  function pointAt(section,query){
+    const wanted=wordsOf(query)
+    const fits=word=>wanted.some(w=>word===w||w.length>2&&word.startsWith(w)||sameWord(word,w))
+    const hits=p=>new Set(wordsOf(normal(p.textContent)).filter(fits)).size
+    const paragraphs=[...section.querySelectorAll('p')]
+    const best=paragraphs.find(p=>normal(p.textContent).includes(query))||paragraphs.reduce((a,b)=>hits(b)>hits(a)?b:a)
+    if(!hits(best))return null
+    const walker=document.createTreeWalker(best,NodeFilter.SHOW_TEXT),nodes=[]
+    while(walker.nextNode())nodes.push(walker.currentNode)
+    for(const node of nodes)node.replaceWith(...node.data.split(/([a-zа-яё0-9]+)/i).map((text,i)=>{
+      if(i%2===0||!fits(normal(text)))return text
+      const mark=document.createElement('mark')
+      mark.textContent=text
+      return mark
+    }))
+    return best
+  }
   function contents({suffix,back}){
     const mark=last(),start=resume()+suffix
     document.title='Теория · LLM Lab'
@@ -149,7 +169,8 @@ const reader=(()=>{
           const about=normal([ch.title,ch.topics,ch.lead,worlds[key].name,group].join(' '))
           if(q&&i<0&&!about.includes(q)&&!finds(about,key,q))return ''
           count++
-          return `<li><a href="${chapter(key,i+1)+suffix}">
+          const found=i<0?suffix:`${suffix?suffix+'&':'?'}find=${encodeURIComponent(q)}`
+          return `<li><a href="${chapter(key,i+1)+found}">
             <span class="book-no">${number(key)}</span>
             <span><strong>${ch.title}</strong><small>${i>=0?ch.parts[i].heading:ch.topics}</small></span>
             ${icon('chevron',17)}
@@ -267,12 +288,16 @@ const reader=(()=>{
     const from=origin(query),part=Number(section)
     if(keys.includes(key))article(key,validPart(key,part)?part:0,from)
     else contents(from)
+    const heading=current&&validPart(key,part)?current.headings[part-1]:null
+    const sought=normal(new URLSearchParams(query).get('find')||'')
+    const found=heading&&sought?pointAt(heading.parentElement,sought):null
     // The first section relies on the opening example. Include it on direct entry.
-    const anchor=current&&part>1&&validPart(key,part)?current.headings[part-1]:null
-    const target=anchor||main.querySelector('h1')
+    const anchor=part>1?heading:null
+    const target=found||anchor||main.querySelector('h1')
     target.tabIndex=-1
     target.focus({preventScroll:true})
-    if(anchor)anchor.scrollIntoView({block:'start'})
+    if(found)found.scrollIntoView({block:'center'})
+    else if(anchor)anchor.scrollIntoView({block:'start'})
     else window.scrollTo(0,0)
   }
   // A click on the current section after scrolling does not fire hashchange.
