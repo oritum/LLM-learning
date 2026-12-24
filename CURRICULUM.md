@@ -6,7 +6,7 @@
 
 ## Самостоятельный учебник
 
-В [оглавлении](./index.html#theory) открыты 12 глав. Их можно читать подряд или найти нужное понятие через поиск. У каждой главы есть вводный пример, разбор механизма, вопрос для самопроверки с объяснением ответа и ссылки на источники. Каждый из 48 разделов ведёт к опыту, в котором можно проверить прочитанное.
+В [оглавлении](./index.html#theory) открыты 12 глав. Их можно читать подряд или найти нужное понятие через поиск. У каждой главы есть вводный пример, разбор механизма, короткие выводы, вопрос для самопроверки с объяснением ответа, проба для любого чата с ИИ и ссылки на источники. Каждый из 48 разделов ведёт к опыту, в котором можно проверить прочитанное.
 
 | Часть | Главы по порядку | Что вы сможете объяснить |
 | --- | --- | --- |
@@ -78,3 +78,4 @@
 - Архитектура и представления сверены с [Attention Is All You Need](https://arxiv.org/abs/1706.03762) и [Google об embeddings](https://developers.google.com/machine-learning/crash-course/embeddings). Подготовка модели и перенос параметров описаны в [обзоре OpenAI](https://help.openai.com/en/articles/7842364-how-chatgpt-and-our-foundation-models-are-developed) и [документации Transformers](https://huggingface.co/docs/transformers/en/main_classes/model).
 - Для сравнения результатов обучения использованы [разбор переобучения Google](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting), [работа о настройке по отзывам людей](https://arxiv.org/abs/2203.02155) и [исследование запоминания фрагментов](https://arxiv.org/abs/2012.07805). Выбор продолжений сопоставлен со [стратегиями генерации](https://huggingface.co/docs/transformers/en/generation_strategies).
 - Для поиска и действий использованы [статья о RAG](https://arxiv.org/abs/2005.11401), [описание вызова функций](https://developers.openai.com/api/docs/guides/function-calling) и [разбор агентных систем Anthropic](https://www.anthropic.com/engineering/building-effective-agents).
+- Дата среза знаний описана по [работе о границах знаний моделей](https://arxiv.org/abs/2403.12958), предвзятость — по [курсу Google](https://developers.google.com/machine-learning/crash-course/fairness/types-of-bias), поддакивание — по [исследованию Sharma и соавторов](https://arxiv.org/abs/2310.13548), MCP — по [документации стандарта](https://modelcontextprotocol.io/docs/getting-started/intro).

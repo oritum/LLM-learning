@@ -19,7 +19,11 @@ const known={
   'контекстное окно':['generation/4'],
   'нейросеть':['vectors','beacon','attention'],
   'сэмплирование':['generation/3'],
-  'ChatGPT':['intro/1'],
+  'ChatGPT':['intro/3'],
+  'MCP':['agent/1'],
+  'срез знаний':['training/4'],
+  'предвзятость':['errors/1'],
+  'поддакивание':['errors/4'],
   'AI agent':['agent/1'],
   'fine-tuning':['training/4'],
   'vector search':['library/3']
@@ -43,7 +47,7 @@ test('похожие по буквам слова не мешают',async({page
 })
 
 test('поиск честно сообщает, что темы нет, и возвращает оглавление',async({page})=>{
-  for(const query of ['MCP','авторское право','балет'])
+  for(const query of ['блокчейн','авторское право','балет'])
     expect.soft(await find(page,query),`«${query}»`).toEqual([])
   await page.getByRole('button',{name:'Показать все главы'}).click()
   await expect(page.locator('.book-list li')).toHaveCount(islands.length)

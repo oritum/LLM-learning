@@ -282,7 +282,7 @@ function drawSources(){
   const refs=Object.values(readingSources)
   main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы на английском пригодятся для более глубокого изучения.')}
     <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div>
-    <p class="small">Курс можно использовать и изменять, указав автора: Oleg&nbsp;Ritum. Тексты, задания и рисунки доступны по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a>, код — по лицензии <a href="https://github.com/oritum/LLM-learning/blob/main/LICENSE-CODE" target="_blank" rel="noopener noreferrer">MIT</a>. <a href="https://github.com/oritum/LLM-learning#лицензия" target="_blank" rel="noopener noreferrer">Как указать автора</a></p></div>`
+    <p class="small">Курс можно использовать и изменять, указав автора: Oleg&nbsp;Ritum. Тексты, задания и рисунки доступны по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a>, код&nbsp;— по лицензии <a href="https://github.com/oritum/LLM-learning/blob/main/LICENSE-CODE" target="_blank" rel="noopener noreferrer">MIT</a>. <a href="https://github.com/oritum/LLM-learning#лицензия" target="_blank" rel="noopener noreferrer">Как указать автора</a></p></div>`
 }
 
 
