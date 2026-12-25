@@ -151,6 +151,7 @@ function menu(){
   popup('Меню',`<div class="menu-list">
     <a href="#map">${icon('map')}Карта приключения</a>
     <a href="${reader.contentsHref()}">${icon('book')}Теория · оглавление</a>
+    <a href="#terms">${icon('text')}Словарь терминов</a>
     <button id="my-steps">${icon('flag')}Мой прогресс</button>
     <button id="about">${icon('info')}Об этом приключении</button>
     <a href="classic.html">${icon('book')}Первая версия курса ${icon('up',16)}</a>
@@ -295,7 +296,7 @@ function drawSources(){
   const back=keys.includes(key)&&Number.isInteger(+num)&&+num>0&&+num<=worlds[key].steps&&Object.hasOwn(depths,level)
     ?route(key,+num-1,level):null
   const refs=Object.values(readingSources)
-  main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Эти внешние материалы, в основном на английском, пригодятся для более глубокого изучения.')}
+  main.innerHTML=`<div class="page wrap">${back?`<a class="inline return" href="${back}">${icon('back',17)}Вернуться к опыту</a>`:''}${titleRow('На чём основаны опыты','Все расчёты помощника происходят в браузере. Внешние материалы пригодятся для более глубокого изучения. Русские отмечены, остальные на английском.')}
     <div class="menu-list">${refs.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}${icon('up',17)}</a>`).join('')}</div>
     <p class="small">Курс можно использовать и изменять, указав автора: Oleg&nbsp;Ritum. Тексты, задания и рисунки доступны по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a>, код&nbsp;— по лицензии <a href="https://github.com/oritum/LLM-learning/blob/main/LICENSE-CODE" target="_blank" rel="noopener noreferrer">MIT</a>. <a href="https://github.com/oritum/LLM-learning#лицензия" target="_blank" rel="noopener noreferrer">Как указать автора</a></p></div>`
 }
@@ -409,9 +410,9 @@ function render(){
     location.replace('classic.html#'+k)
     return
   }
-  const special={helper:['Мой помощник',drawHelper],discoveries:['Открытия',drawDiscoveries],sources:['Источники',drawSources]}
+  const special={helper:['Мой помощник',drawHelper],discoveries:['Открытия',drawDiscoveries],sources:['Источники',drawSources],terms:['Словарь',reader.terms]}
   const isWorld=keys.includes(k),isPage=Object.hasOwn(special,k)
-  header(isPage?k:'map')
+  header(k==='terms'?'theory':isPage?k:'map')
   main.className=isWorld?'world':isPage?'resource':'map'
   let title='Собери свой ИИ'
   if(isWorld){
