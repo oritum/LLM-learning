@@ -10,7 +10,7 @@ const everyRule={
 const colorRules={resultTypes:['violations'],runOnly:{type:'rule',values:['color-contrast','link-in-text-block']}}
 
 const allRoutes=page=>page.evaluate(()=>[
-  ...atlas.map((_,i)=>`#map/${i+1}`),'#helper','#discoveries','#sources','#theory',
+  ...atlas.map((_,i)=>`#map/${i+1}`),'#helper','#discoveries','#sources','#terms','#theory',
   ...keys.flatMap(key=>[
     ...Array.from({length:worlds[key].steps},(_,i)=>`#${key}/${i+1}`),
     ...Object.keys(depths).filter(depth=>depth!=='basic').map(depth=>`#${key}/1/${depth}`),

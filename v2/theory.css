@@ -67,17 +67,53 @@
 .book-chain li{display:flex;gap:8px;align-items:center;font-weight:580;color:var(--soft)}
 .book-chain li span{color:var(--accent);background:var(--tint);padding:8px 12px;border-radius:9px}
 .book-chain li:last-child span{color:var(--good);background:var(--mint)}
-.book-bar{display:grid;grid-template-columns:4em minmax(0,1fr) 4.8em;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+.book-bar{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.8em;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
 .book-bar+.book-bar{margin-top:12px}
 .book-bar>span{height:12px;background:var(--line);border-radius:12px}
 .book-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
-.book-bar:nth-of-type(2) i{background:var(--good)}
 .book-bar strong{text-align:right}
 .book-table table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .book-table th,.book-table td{padding:10px 6px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .book-table th{font-weight:610}
 .book-table thead{color:var(--soft);font-size:.91em}
 .book-table tbody td:last-child{font-weight:620}
+.book-draw{display:block;width:min(100%,430px);margin:auto;overflow:visible;font-size:13px;font-variant-numeric:tabular-nums}
+.book-draw text{fill:var(--text)}
+.book-draw .soft{fill:var(--soft);font-size:12px}
+.book-draw .name{fill:var(--ink);font-weight:570}
+.book-draw .halo{fill:var(--ink);font-weight:570;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
+.book-draw line{stroke:var(--line);stroke-width:2}
+.book-draw .dash{stroke:var(--accent);stroke-dasharray:5 4}
+.book-draw circle{fill:var(--accent)}
+.book-map rect{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.book-map .halo{stroke:var(--paper)}
+.book-net rect{fill:var(--bg)}
+.book-net line.on{stroke:var(--accent)}
+.book-net .node{fill:var(--paper);stroke:var(--soft);stroke-width:1.5}
+.book-net .node.on{fill:var(--tint);stroke:var(--accent);stroke-width:2.5}
+.book-net .value{fill:var(--ink);font-size:16px;font-weight:650}
+.book-curve polyline{fill:none;stroke:var(--soft);stroke-width:2;stroke-linejoin:round}
+.book-curve polyline.main{stroke:var(--accent);stroke-width:3}
+.book-curve circle{stroke:var(--bg);stroke-width:2}
+.book-curve line:not(.dash){stroke-width:1}
+.book-photos{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 34px;text-align:center}
+.book-photos>div{display:grid;gap:3px;width:min(42%,150px)}
+.book-photos .book-draw{margin-bottom:7px;border-radius:9px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.book-photos rect{fill:var(--ink)}
+.book-photos small{color:var(--soft);font-size:13px}
+.book-terms{display:grid;gap:10px;margin:0}
+.book-terms:empty{display:none}
+.book-find+.sr+.book-terms{margin-block:18px 26px}
+.book-index>h1+p{margin-block:8px 22px}
+.book-term{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 18px}
+.book-term dt{font-weight:640;color:var(--ink);font-size:17px}
+.book-term dt small{color:var(--soft);font-size:14px;font-weight:450;margin-left:4px}
+.book-term dd{margin:3px 0 0;color:var(--text);line-height:1.5}
+.book-term dd a{display:block;width:fit-content;margin-top:4px;color:var(--accent);font-weight:560;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.book-more{margin:20px 0 22px;border-left:3px solid var(--line);padding-left:18px}
+.book-more summary{color:var(--accent);font-weight:590;font-size:16px;padding-block:4px}
+.book-more[open] summary{margin-bottom:8px}
+.book-more>:last-child{margin-bottom:0}
 .book-short,.book-chat{margin-top:40px;background:var(--bg);border-radius:16px;padding:20px 24px}
 .book-short h2,.book-chat h2{font-size:23px}
 .book-short ul{margin:12px 0 0;padding-left:1.15em;font-size:.95em;line-height:1.6}
@@ -167,6 +203,11 @@
   .book-part+.book-part{padding-top:25px}
   .book-page h2{scroll-margin-top:69px}
   .book-page figure{margin:20px 0;padding:14px}
+  .book-draw{font-size:15px}
+  .book-draw .soft{font-size:14px}
+  .book-net .book-draw{font-size:16px}
+  .book-net .value{font-size:18px}
+  .book-more{padding-left:12px}
   .book-page figure.book-table{font-size:14px;padding:14px 10px}
   .book-table th,.book-table td{padding:9px 4px;hyphens:auto}
   .book-page figcaption{font-size:14px;margin-bottom:12px}
@@ -228,7 +269,7 @@
   .book-chat blockquote{background:none;border-left:2pt solid var(--line);border-radius:0;padding:0 0 0 9pt}
   .book-page p{orphans:3;widows:3}
   .book-page figure,.book-page figure *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .book-recall summary{list-style:none}
-  .book-recall details::details-content{content-visibility:visible}
+  .book-page summary{list-style:none}
+  .book-page details::details-content{content-visibility:visible}
   .book-references a::after{content:" · " attr(href)}
 }

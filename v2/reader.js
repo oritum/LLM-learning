@@ -121,9 +121,10 @@ const reader=(()=>{
     return wanted.length>0&&wanted.every(w=>known.some(t=>t.startsWith(w)||sameWord(t,w))||
       aliases.some(([names,places])=>places.includes(place)&&names.some(name=>isAlias(name,w))))
   }
+  const written=body=>body.flatMap(item=>typeof item==='string'?[item]:item.kind==='more'?[item.title,...written(item.body)]:[])
   // The part of a chapter that answers the query: the exact phrase first, then its words in any form.
   function findPart(key,query){
-    const texts=theory[key].parts.map(p=>normal([p.heading,...p.body.filter(b=>typeof b==='string')].join(' ')))
+    const texts=theory[key].parts.map(p=>normal([p.heading,...written(p.body)].join(' ')))
     const exact=texts.findIndex(text=>text.includes(query))
     return exact<0?texts.findIndex((text,i)=>finds(text,`${key}/${i+1}`,query)):exact
   }
@@ -145,6 +146,20 @@ const reader=(()=>{
     }))
     return best
   }
+  const entry=([name,meaning,place,english],from='')=>{
+    const [key,n]=place.split('/')
+    return `<div class="book-term"><dt>${name}${english.toLowerCase()===name.toLowerCase()?'':` <small lang="en">${english}</small>`}</dt>
+      <dd>${meaning} <a href="${chapter(key,n)+from}">${theory[key].parts[n-1].heading}</a></dd></div>`
+  }
+  function terms(){
+    const sorted=glossary.toSorted((a,b)=>a[0].localeCompare(b[0],'ru'))
+    main.innerHTML=`<div class="book-index wrap">
+      <a class="inline" href="#theory">${icon('back',16)}Оглавление</a>
+      <h1>Словарь</h1>
+      <p>Термины учебника простыми словами. Ссылка ведёт в раздел, где термин объяснён на примере.</p>
+      <dl class="book-terms">${sorted.map(term=>entry(term)).join('')}</dl>
+    </div>`
+  }
   function contents({suffix,back}){
     const mark=last(),start=resume()+suffix
     document.title='Теория · LLM Lab'
@@ -162,15 +177,20 @@ const reader=(()=>{
       </div>
       <div class="book-find">
         <h2>Оглавление</h2>
+        <a class="inline" href="#terms">${icon('text',17)}Словарь терминов</a>
         <label>${icon('lens',18)}<input type="search" autocapitalize="off" autocomplete="off" aria-label="Поиск по учебнику" placeholder="Поиск по учебнику"></label>
       </div>
       <div class="sr" role="status"></div>
+      <dl class="book-terms"></dl>
       <div class="book-list"></div>
     </div>`
-    const list=main.querySelector('.book-list'),field=main.querySelector('input')
+    const list=main.querySelector('.book-list'),field=main.querySelector('input'),meanings=main.querySelector('.book-terms')
     function fill(){
       const q=normal(field.value)
       let count=0
+      // A query that names a term gets its meaning at once.
+      const named=q.length>1?glossary.filter(([name,,,english])=>finds(normal(name+' '+english),'',q)).slice(0,3):[]
+      meanings.innerHTML=named.map(term=>entry(term,suffix)).join('')
       list.innerHTML=atlas.map(([group,,members])=>{
         const links=members.map(key=>{
           const ch=theory[key]
@@ -187,7 +207,7 @@ const reader=(()=>{
         }).join('')
         return links?`<section><h3>${group}</h3><ol>${links}</ol></section>`:''
       }).join('')
-      main.querySelector('[role="status"]').textContent='Найдено глав · '+count
+      main.querySelector('[role="status"]').textContent=`Найдено глав · ${count}${named.length?', терминов · '+named.length:''}`
       if(!count){
         list.innerHTML=`<p>Ничего не найдено. Попробуй короткое слово, например «вес».</p><button class="inline">Показать все главы</button>`
         list.querySelector('button').onclick=()=>{field.value='';fill();field.focus()}
@@ -197,22 +217,9 @@ const reader=(()=>{
     fill()
   }
 
-  function figure(block){
-    const {kind,caption,items,rows}=block
-    let body
-    if(kind==='chain'){
-      body=`<ol class="book-chain">${items.map((t,i)=>`<li>${i?icon('arrow',16):''}<span>${t}</span></li>`).join('')}</ol>`
-    }else if(kind==='bars'){
-      body=items.map(([label,value,total])=>`<div class="book-bar"><b>${label}</b>
-        <span><i style="width:${100*value/total}%"></i></span>
-        <strong>${value.toLocaleString('ru')}${total===100?' %':' из '+total}</strong></div>`).join('')
-    }else{
-      const [head,...data]=rows
-      body=`<table aria-label="${caption}"><thead><tr>${head.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead>
-        <tbody>${data.map(([label,...rest])=>`<tr><th scope="row">${label}</th>${rest.map(t=>`<td>${t}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-    }
-    return `<figure class="book-${kind}"><figcaption>${caption}</figcaption>${body}</figure>`
-  }
+  // The way to a number is folded, so the section reads without it.
+  const paragraph=item=>typeof item==='string'?`<p>${item}</p>`:item.kind==='more'?
+    `<details class="book-more"><summary>${item.title}</summary>${item.body.map(paragraph).join('')}</details>`:figure(item)
 
   function article(key,part,{suffix,back}){
     const ch=theory[key],index=keys.indexOf(key),previous=keys[index-1],next=keys[index+1]
@@ -239,7 +246,7 @@ const reader=(()=>{
         <details class="book-sections"><summary>Разделы главы · ${ch.parts.length}</summary><ol>${outline}</ol></details>
         ${ch.parts.map((p,i)=>`<section class="book-part">
           <h2 tabindex="-1">${p.heading}</h2>
-          ${p.body.map(item=>typeof item==='string'?`<p>${item}</p>`:figure(item)).join('')}
+          ${p.body.map(paragraph).join('')}
           <a class="book-try" href="${route(key,i)}">${icon('spark',17)}<span>Опыт ${i+1} · ${scenes[key][i][0]}</span>${icon('arrow',16)}</a>
         </section>`).join('')}
         <section class="book-short">
@@ -304,6 +311,7 @@ const reader=(()=>{
     // The first section relies on the opening example. Include it on direct entry.
     const anchor=part>1?heading:null
     const target=found||anchor||main.querySelector('h1')
+    found?.closest('details')?.setAttribute('open','')
     target.tabIndex=-1
     target.focus({preventScroll:true})
     if(found)found.scrollIntoView({block:'center'})
@@ -319,5 +327,5 @@ const reader=(()=>{
       open()
     }
   })
-  return {resume,introduction,contentsHref,open}
+  return {resume,introduction,contentsHref,open,terms}
 })()
